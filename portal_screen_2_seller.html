@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>Nourish Network - Connecting Surplus Food to Communities</title>
+    <meta name="description"
+        content="Nourish Network connects restaurants and hotels with NGOs to share freshly prepared food and build nourishing communities.">
+
+    <!-- Google Fonts: Playfair Display & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap"
+        rel="stylesheet">
+
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="styles.css?v=3.5">
+
+    <!-- Thinking Orbs Official Engine & UI (Jakub Antalik / Libraries.dev) -->
+    <script src="assets/thinking-orbs.js"></script>
+    <script src="assets/thinking-orb-pill.js"></script>
+
+
+
+    <!-- Chart.js for Impact Analytics Dashboard -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Socket.io Real-Time Client -->
+    <script src="/socket.io/socket.io.js"></script>
+
+    <!-- HTML5 QR Code Scanner Library (Local with CDN fallback) -->
+    <script src="/vendor/html5-qrcode/html5-qrcode.min.js"></script>
+    <script>
+        if (typeof Html5Qrcode === 'undefined') {
+            document.write('<script src="https://unpkg.com/html5-qrcode" type="text/javascript"><\/script>');
+        }
+    </script>
+
+    <!-- Anti-flash script for persistent sessions -->
+    <script>
+        (function () {
+            try {
+                if (!sessionStorage.getItem('nourishUser') && localStorage.getItem('nourishUser')) {
+                    localStorage.removeItem('nourishUser');
+                    localStorage.removeItem('nourishToken');
+                }
+                const userStr = sessionStorage.getItem('nourishUser');
+                const token = sessionStorage.getItem('nourishToken');
+                if (userStr && token) {
+                    document.documentElement.classList.add('user-logged-in');
+                    const user = JSON.parse(userStr);
+                    const type = (user.type || user.accountType || user.role || '').toLowerCase();
+                    if (type === 'restaurant' || type === 'vendor' || type === 'seller' || type === 'ngo' || type === 'buyer') {
+                        document.documentElement.classList.add('portal-pre-active');
+                    }
+                }
+            } catch (e) { }
+        })();
+    </script>
+</head>
+
+<body>
+    <!-- Initial Page Refresh / Boot Loader (iOS Style Square HUD) -->
+    <div id="page-boot-overlay" style="display:none;" onclick="this.style.opacity='0'; this.style.pointerEvents='none'; setTimeout(function(){ var el = document.getElementById('page-boot-overlay'); if (el) el.remove(); }, 250);" style="z-index: 10000000; opacity: 1; pointer-events: auto; cursor: pointer;">
+        <div class="thinking-orb-hud" onclick="event.stopPropagation();">
+            <canvas id="page-boot-canvas" class="thinking-orb-canvas" width="128" height="128" style="width: 64px; height: 64px;"></canvas>
+            <span id="page-boot-text" class="thinking-orb-text">Refreshing....</span>
+        </div>
+    </div>
+    <script>
+        (function () {
+            try {
+                var textEl = document.getElementById('page-boot-text');
+                var isReload = false;
+                if (window.performance) {
+                    var entries = window.performance.getEntriesByType && window.performance.getEntriesByType('navigation');
+                    if (entries && entries.length > 0) {
+                        isReload = entries[0].type === 'reload';
+                    } else if (window.performance.navigation) {
+                        isReload = window.performance.navigation.type === 1;
+                    }
+                }
+                if (textEl) {
+                    textEl.textContent = isReload ? 'Refreshing....' : 'Loading Nourish....';
+                }
+                var canvas = document.getElementById('page-boot-canvas');
+                if (canvas && window.ThinkingOrbUI && typeof window.ThinkingOrbUI.createOrb === 'function') {
+                    window.__bootOrb = window.ThinkingOrbUI.createOrb(canvas, { state: isReload ? 'searching' : 'breathing', size: 64 });
+                }
+
+                // Bulletproof Standalone Auto-Dismissal Watchdog:
+                function safeDismissBootLoader() {
+                    var overlay = document.getElementById('page-boot-overlay');
+                    if (overlay) {
+                        overlay.style.transition = 'opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1)';
+                        overlay.style.opacity = '0';
+                        overlay.style.pointerEvents = 'none';
+                        setTimeout(function () {
+                            if (window.__bootOrb && typeof window.__bootOrb.destroy === 'function') {
+                                try { window.__bootOrb.destroy(); } catch (e) { }
+                            }
+                            if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+                        }, 280);
+                    }
+                    if (window.ThinkingOrbUI && typeof window.ThinkingOrbUI.hide === 'function') {
+                        window.ThinkingOrbUI.hide(0);
+                    }
+                }
+
+                if (document.readyState === 'complete') {
+                    setTimeout(safeDismissBootLoader, 200);
+                } else {
+                    window.addEventListener('load', function () {
+                        setTimeout(safeDismissBootLoader, 180);
+                    });
+                    document.addEventListener('DOMContentLoaded', function () {
+                        setTimeout(safeDismissBootLoader, 350);
+                    });
+                }
+                // Hard safety ceiling: Never block UI for more than 950ms under any network condition
+                setTimeout(safeDismissBootLoader, 950);
+                window.addEventListener('pageshow', safeDismissBootLoader);
+            } catch (e) {
+                var overlay = document.getElementById('page-boot-overlay');
+                if (overlay) overlay.style.display = 'none';
+            }
+        })();
+    </script>
+
+    <!-- Background Visual Layers (Inspiration: Blueberry & The Coordinate) -->
+    <div class="bg-glow-layer"></div>
+    <div class="halftone-overlay"></div>
+
+    <!-- Navbar -->
+    <nav class="navbar glass">
+        <div class="container nav-container" style="max-width: 1300px; width: 100%; margin: 0 auto; padding: 0 2rem;">
+            <a href="#" class="logo">
+                <i class="fa-solid fa-leaf"></i>
+                <span>Nourish Network</span>
+            </a>
+
+
+
+            <div class="nav-buttons" style="display: flex; align-items: center; gap: 10px;">
+                <!-- Profile Avatar (shown when logged in) -->
+                <button id="nav-profile-btn" onclick="window.openSettings && window.openSettings()"
+                    title="Profile Settings"
+                    style="display: none; background: none; border: 2px solid rgba(255, 255, 255, 0.4); border-radius: 50%; padding: 0; cursor: pointer; width: 38px; height: 38px; overflow: hidden; flex-shrink: 0; transition: all 0.2s; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);">
+                    <img id="nav-avatar-img" src="assets/default-avatar.jpg" alt="Profile"
+                        style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;">
+                </button>
+            </div>
+
+        </div>
+    </nav>
+
+    <!-- Main Page Content Wrapper -->
+    <div id="home-portal" style="display: block;">
+        <!-- Glow-Bento Elite Hero -->
+        <header id="home" class="hero">
+            <div class="container hero-container" style="max-width: 960px; margin: 0 auto; text-align: center;">
+                <div class="hero-main animate-reveal">
+                    <h1 class="hero-title">Connecting<br>Surplus Food to<br><span
+                            style="color: var(--emerald-glow); font-style: italic;">Those Who Need It.</span></h1>
+                    <p class="hero-subtitle"
+                        style="font-size: 1.25rem; opacity: 0.9; margin: 0 auto 3.5rem; color: var(--text-muted); max-width: 640px; text-align: center;">A
+                        premium, technical approach to solving global hunger through hospitality excellence and modern
+                        efficiency.</p>
+                </div>
+            </div>
+        </header>
+
+
+
+
+
+        <!-- About Section -->
+        <section id="about" class="about section">
+            <div class="container">
+                <div class="section-header center animate-on-scroll fade-up">
+                    <h2>Our Mission</h2>
+                    <p>Bridging the gap between excess and access.</p>
+                </div>
+                <div class="about-grid">
+                    <div class="about-content animate-on-scroll slide-right">
+                        <h2 class="animate-reveal">Bridging <span class="premium-title">good food</span> with
+                            communities that need it most.</h2>
+                        <p>Every day, beautifully prepared meals from restaurants, hotels, and events remain unclaimed
+                            while
+                            millions face hunger. <strong>Nourish Network</strong> was built to bridge this gap
+                            through an efficient, transparent tech platform.</p>
+                        <p>We empower businesses to easily share their ready-to-go food, and we ensure it reaches vetted
+                            NGOs,
+                            orphanages, and old-age homes safely and quickly.</p>
+                        <ul class="feature-list">
+                            <li class="animate-on-scroll fade-up delay-100">
+                                <i class="fa-solid fa-shield"></i>
+                                Verified network of recipients and donors.
+                            </li>
+                            <li class="animate-on-scroll fade-up delay-200">
+                                <i class="fa-solid fa-paper-plane"></i>
+                                Real-time tracking and logistics support.
+                            </li>
+                            <li class="animate-on-scroll fade-up delay-300">
+                                <i class="fa-solid fa-clipboard-check"></i>
+                                Strict quality and safety guidelines.
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="about-visuals animate-on-scroll slide-left delay-200">
+                        <div class="image-grid">
+                            <img src="assets/mission-v2.png" alt="Our Mission" class="img-1 rounded-shadow">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- How It Works Section -->
+        <section id="how-it-works" class="how-it-works section bg-light">
+            <div class="container">
+                <div class="section-header center animate-on-scroll fade-up">
+                    <h2>How It Works</h2>
+                    <p>A seamless process to ensure food goes to plates, not landfills.</p>
+                </div>
+                <div class="steps-grid">
+                    <div class="step-card glass-card hover-lift animate-on-scroll fade-up delay-100">
+                        <div class="step-number">01</div>
+                        <div class="step-icon"><i class="fa-solid fa-plate-wheat"></i></div>
+                        <h3>Share Surplus Food</h3>
+                        <p>Restaurants and hotels list their freshly prepared surplus with precise details on quantity
+                            and packaging.</p>
+                    </div>
+                    <div class="step-card glass-card hover-lift animate-on-scroll fade-up delay-200">
+                        <div class="step-number">02</div>
+                        <div class="step-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                        <h3>Quality Verification</h3>
+                        <p>Our rapid safety protocol verifies every meal against health parameters to ensure the highest
+                            quality.</p>
+                    </div>
+                    <div class="step-card glass-card hover-lift animate-on-scroll fade-up delay-300">
+                        <div class="step-number">03</div>
+                        <div class="step-icon"><i class="fa-solid fa-handshake"></i></div>
+                        <h3>NGOs Claim Instantly</h3>
+                        <p>Vetted nearby NGOs and shelters receive real-time alerts to claim and distribute meals
+                            instantly.</p>
+                    </div>
+                    <div class="step-card glass-card hover-lift animate-on-scroll fade-up delay-400">
+                        <div class="step-number">04</div>
+                        <div class="step-icon"><i class="fa-solid fa-truck-fast"></i></div>
+                        <h3>Swift & Safe Delivery</h3>
+                        <p>Food is collected and delivered through secure logistics before expiry, ensuring a dignified
+                            meal for all.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Impact Section -->
+        <section id="impact" class="impact section">
+            <div class="impact-bg overlay"></div>
+            <div class="container position-relative z-index-1">
+                <div class="section-header center text-white animate-on-scroll fade-up">
+                    <h2>Our Impact So Far</h2>
+                    <p>Every meal saved is a step toward a better world.</p>
+                </div>
+                <div class="impact-stats" id="counter-section">
+                    <div class="stat-box animate-on-scroll zoom-in delay-100">
+                        <div class="stat-icon"><i class="fa-solid fa-bowl-food"></i></div>
+                        <div class="stat-number" data-target="0" data-target-stat="listed">0</div>
+                        <div class="stat-label">Meals Saved</div>
+                    </div>
+                    <div class="stat-box animate-on-scroll zoom-in delay-200">
+                        <div class="stat-icon"><i class="fa-solid fa-trash-can-arrow-up"></i></div>
+                        <div class="stat-number" data-target="0" data-target-stat="fulfilled">0</div>
+                        <div class="stat-suffix">kg</div>
+                        <div class="stat-label">kg Shared with Communities</div>
+                    </div>
+                    <div class="stat-box animate-on-scroll zoom-in delay-300">
+                        <div class="stat-icon"><i class="fa-solid fa-store"></i></div>
+                        <div class="stat-number" data-target="0" data-target-stat="vendors">0</div>
+                        <div class="stat-label">Partner Restaurants</div>
+                    </div>
+                    <div class="stat-box animate-on-scroll zoom-in delay-400">
+                        <div class="stat-icon"><i class="fa-solid fa-house-chimney-medical"></i></div>
+                        <div class="stat-number" data-target="0" data-target-stat="ngos">0</div>
+                        <div class="stat-label">NGOs Helped</div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+
+
+
+
+        <!-- Reviews Section -->
+        <section id="reviews" class="reviews section bg-light">
+            <div class="container">
+                <div class="section-header center animate-on-scroll fade-up">
+                    <h2>Voices of Impact</h2>
+                    <p>Stories from the community we serve and partner with.</p>
+                </div>
+                <div class="review-slider-wrapper animate-on-scroll fade-up delay-200">
+                    <div class="review-slider" id="reviewSlider">
+                        <div class="review-slide glass-card">
+                            <div class="stars">
+                                <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i
+                                    class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i
+                                    class="fa-solid fa-star"></i>
+                            </div>
+                            <p class="review-text">"Nourish Network has completely streamlined how our commercial kitchen redistributes surplus meals. Food that used to risk going to waste now reaches local communities within the hour."</p>
+                            <div class="reviewer">
+                                <div class="avatar badge-avatar seller-avatar"><span>IS</span></div>
+                                <div class="info">
+                                    <strong>IM A SELLER</strong>
+                                    <span>Food Partner &bull; <span class="role-badge-tag role-badge-seller"><i class="fa-solid fa-utensils"></i> Verified Seller</span></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="review-slide glass-card">
+                            <div class="stars">
+                                <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i
+                                    class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i
+                                    class="fa-solid fa-star"></i>
+                            </div>
+                            <p class="review-text">"As a community recipient partner, accessing consistent, nutritious meal batches has been transformative. The real-time claims and pickup PIN codes make distribution dignified and reliable."</p>
+                            <div class="reviewer">
+                                <div class="avatar badge-avatar buyer-avatar"><span>IB</span></div>
+                                <div class="info">
+                                    <strong>IM A BUYER</strong>
+                                    <span>Community NGO &bull; <span class="role-badge-tag role-badge-buyer"><i class="fa-solid fa-hand-holding-heart"></i> Verified Buyer</span></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="review-slide glass-card">
+                            <div class="stars">
+                                <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i
+                                    class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i
+                                    class="fa-solid fa-star"></i>
+                            </div>
+                            <p class="review-text">"The platform's verification standards and direct donor coordination give our shelter complete confidence. Every meal claimed directly impacts families in our care."</p>
+                            <div class="reviewer">
+                                <div class="avatar badge-avatar buyer-avatar"><span>RT</span></div>
+                                <div class="info">
+                                    <strong>Rajalakshmi Social Trust</strong>
+                                    <span>Registered NGO &bull; <span class="role-badge-tag role-badge-buyer"><i class="fa-solid fa-hand-holding-heart"></i> Verified Buyer</span></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="slider-controls">
+                        <button id="prevBtn" class="slider-btn glass"><i class="fa-solid fa-chevron-left"></i></button>
+                        <div class="slider-dots" id="sliderDots"></div>
+                        <button id="nextBtn" class="slider-btn glass"><i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Community / Comments Section -->
+        <section id="community" class="premium-community-section section">
+            <div class="community-glow-bg"></div>
+            <div class="container">
+                <div class="contact-grid">
+                    <div class="contact-info animate-on-scroll slide-right">
+                        <h2 class="premium-title" style="font-size: 4rem; margin: 1rem 0;">COMMUNITY<br>HUB</h2>
+                        <p style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 3rem;">Sharing real
+                            impact, one meal at a time. Join the conversation and see how Nourish Network is connecting
+                            hearts through hospitality.</p>
+
+                        <div class="contact-details">
+                            <div class="hub-info-card animate-on-scroll fade-up" style="margin-bottom: 1.5rem;">
+                                <div class="pulse-icon"><i class="fa-solid fa-heart"></i></div>
+                                <h4>Share the Love</h4>
+                                <p>Post your experience directly from your dashboard to be featured here.</p>
+                            </div>
+                            <div class="hub-info-card animate-on-scroll fade-up delay-200">
+                                <div class="pulse-icon"
+                                    style="background: var(--accent-secondary); box-shadow: 0 0 20px rgba(230, 126, 34, 0.4);">
+                                    <i class="fa-solid fa-comments"></i></div>
+                                <h4>Global Pulse</h4>
+                                <p>Connecting donors and recipients in real-time across the network.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="contact-form-wrap animate-on-scroll slide-left delay-200">
+                        <div class="comment-wall-container">
+                            <div class="comment-wall-premium" id="comment-list">
+                                <!-- Premium animated comments injected here -->
+                            </div>
+                        </div>
+
+                        <form id="comment-form" class="nn-form glass-card"
+                            style="margin-top: 2rem; border-radius: 24px;">
+                            <div class="form-group">
+                                <label style="font-weight: 600; letter-spacing: 1px; color: var(--accent-primary);">ADD
+                                    YOUR VOICE</label>
+                                <textarea id="comment-text" class="form-control" rows="3"
+                                    placeholder="Share a thought with the community..." required
+                                    style="background: rgba(255,255,255,0.02); border-radius: 16px;"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 btn-glow"
+                                style="border-radius: 16px; height: 55px; font-weight: 700;">Broadcast Thought <i
+                                    class="fa-solid fa-paper-plane"></i></button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div> <!-- End home-portal -->
+
+    <!-- Portal Ecosystem (Seller & Buyer Root) -->
+    <div id="nn-portals-root" class="portals-container" style="display: none;">
+        <!-- Toggled dynamically via Switcher -->
+    </div>
+
+
+
+
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-minimal">
+                <a href="#" class="footer-logo">
+                    <i class="fa-solid fa-leaf"></i>
+                    <span>Nourish Network</span>
+                </a>
+                <p class="footer-copyright">&copy; 2026 Nourish Network. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Harvest Basket (Cart) Drawer -->
+    <div id="cart-drawer" class="cart-drawer">
+        <div class="cart-drawer-overlay"></div>
+        <div class="cart-drawer-content glass">
+            <div class="cart-header">
+                <h2>CART</h2>
+                <button id="close-cart" class="cart-close-btn" aria-label="Close cart">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="cart-items-list" class="cart-items-list">
+                <!-- Cart items added here -->
+                <div class="empty-cart-msg">Your cart is empty.</div>
+            </div>
+            <div class="cart-summary">
+                <!-- Buyer Contact & Location Verification (Required to Order) -->
+                <div id="buyer-contact-required-box" style="margin-bottom: 1.25rem; padding: 14px 16px; background: rgba(255, 255, 255, 0.04); border: 1.5px solid rgba(255, 255, 255, 0.12); border-radius: 18px; text-align: left; box-shadow: 0 8px 24px rgba(0,0,0,0.4);">
+                    <div style="font-size: 0.8rem; font-weight: 800; color: #38bdf8; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
+                        <span style="display: flex; align-items: center; gap: 7px;">
+                            <i class="fa-solid fa-truck-ramp-box"></i> Buyer Order Details
+                        </span>
+                        <span style="font-size: 0.7rem; color: #ef4444; font-weight: 700; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); padding: 2px 7px; border-radius: 6px;">Required</span>
+                    </div>
+                    <div style="margin-bottom: 10px;">
+                        <label style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; color: rgba(255, 255, 255, 0.75); display: flex; align-items: center; gap: 5px; margin-bottom: 4px; font-weight: 600;">
+                            <i class="fa-solid fa-phone" style="font-size: 0.75rem; color: #38bdf8;"></i> Mobile Number <span style="color: #ef4444; font-weight: 800;">*</span>
+                        </label>
+                        <input type="tel" id="cart-buyer-phone" class="minimal-input" placeholder="e.g. +91 98765 43210" style="font-size: 0.85rem; padding: 8px 12px; width: 100%; border-radius: 10px; background: rgba(0, 0, 0, 0.6) !important; border: 1.5px solid rgba(255, 255, 255, 0.15); color: #fff;">
+                    </div>
+                    <div>
+                        <label style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; color: rgba(255, 255, 255, 0.75); display: flex; align-items: center; gap: 5px; margin-bottom: 4px; font-weight: 600;">
+                            <i class="fa-solid fa-location-dot" style="font-size: 0.75rem; color: #10b981;"></i> Delivery / Org Location <span style="color: #ef4444; font-weight: 800;">*</span>
+                        </label>
+                        <input type="text" id="cart-buyer-address" class="minimal-input" placeholder="e.g. 12, Besant Nagar, Chennai" style="font-size: 0.85rem; padding: 8px 12px; width: 100%; border-radius: 10px; background: rgba(0, 0, 0, 0.6) !important; border: 1.5px solid rgba(255, 255, 255, 0.15); color: #fff;">
+                    </div>
+                </div>
+
+                <div class="summary-row"><span>Subtotal</span> <span id="cart-subtotal">₹0</span></div>
+                <div class="summary-row total"><span>Total Cost</span> <span id="cart-total">₹0</span></div>
+                <button id="confirm-claim" onclick="window.placeOrderDemo()"
+                    class="btn btn-primary w-100 btn-glow">CONFIRM ORDER</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login/Registration Modal Overlay (Minimal Liquid Glass) -->
+    <div id="authModal" class="modal-overlay">
+        <div class="modal-content glass-card minimal-auth-card">
+            <button class="modal-close" id="closeModal" title="Close"><i class="fa-solid fa-xmark"></i></button>
+
+            <!-- Login Form View -->
+            <div id="loginViewContainer" class="auth-view active">
+                <h2 class="minimal-auth-heading">Sign In</h2>
+
+                <form id="loginForm" class="minimal-auth-form">
+                    <div class="minimal-input-wrap">
+                        <input type="email" id="loginEmail" class="minimal-input" placeholder="Email Address" required autocomplete="email">
+                    </div>
+                    <div class="minimal-input-wrap">
+                        <input type="password" id="loginPassword" class="minimal-input" placeholder="Password" required autocomplete="current-password">
+                        <i class="fa-regular fa-eye-slash toggle-password-icon minimal-eye-icon" data-target="loginPassword" title="Show/Hide Password"></i>
+                    </div>
+
+                    <div class="minimal-forgot-wrap" style="display: flex; align-items: center; margin: -0.2rem 0 1.25rem 0.25rem;">
+                        <a href="#" class="forgot-link minimal-forgot-link">Forgot Password</a>
+                    </div>
+
+                    <button type="submit" class="minimal-pill-btn">Sign In</button>
+
+                    <div class="minimal-auth-footer">
+                        Don't have an account? <a href="#" id="toRegisterLink" class="minimal-switch-link">Sign Up</a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Registration Form View -->
+            <div id="registerViewContainer" class="auth-view" style="display: none;">
+                <h2 class="minimal-auth-heading">Sign Up</h2>
+
+                <form id="registerForm" class="minimal-auth-form">
+                    <div class="minimal-account-type" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 1.25rem;">
+                        <label class="minimal-radio-card">
+                            <input type="radio" name="accountType" value="restaurant" checked>
+                            <span class="mrc-content"><i class="fa-solid fa-shop"></i> Food Seller</span>
+                        </label>
+                        <label class="minimal-radio-card">
+                            <input type="radio" name="accountType" value="ngo">
+                            <span class="mrc-content"><i class="fa-solid fa-hands-holding-child"></i> Food Buyer</span>
+                        </label>
+
+                    </div>
+
+                    <div class="minimal-input-wrap">
+                        <input type="text" id="regName" class="minimal-input" placeholder="Organization / Business Name" required>
+                    </div>
+                    <div class="minimal-input-wrap">
+                        <input type="email" id="regEmail" class="minimal-input" placeholder="Email Address" required autocomplete="email">
+                    </div>
+                    <div class="minimal-input-wrap" id="regPhoneWrap" style="display: none;">
+                        <input type="tel" id="regPhone" class="minimal-input" placeholder="Phone Number (e.g. +91 98765 43210)">
+                    </div>
+                    <div class="minimal-input-wrap">
+                        <input type="password" id="regPassword" class="minimal-input" placeholder="Password" required autocomplete="new-password">
+                        <i class="fa-regular fa-eye-slash toggle-password-icon minimal-eye-icon" data-target="regPassword" title="Show/Hide Password"></i>
+                    </div>
+
+                    <!-- Dynamic Role-Based Verification Section -->
+                    <!-- For Food Vendor: 14-Digit FSSAI License -->
+                    <div id="regFssaiWrap" class="minimal-input-wrap">
+                        <input type="text" id="regFssai" class="minimal-input" placeholder="14-Digit FSSAI License Code* (e.g. 13326001000001)" maxlength="14" autocomplete="off">
+                        <div id="regFssaiFeedback" style="display: none; font-size: 0.78rem; margin-top: 6px; padding: 6px 12px; border-radius: 8px; text-align: left; line-height: 1.4;"></div>
+                    </div>
+
+                    <!-- For NGO / Shelter: Multi-Tier Accreditation & Verification -->
+                    <div id="regDarpanWrap" style="display: none; margin-bottom: 1rem;">
+                        <div class="minimal-select-wrap" style="position: relative; width: 100%; margin-bottom: 8px;">
+                            <select id="regNgoType" class="minimal-input minimal-input-select" style="cursor: pointer; width: 100%;">
+                                <option value="darpan" style="background-color: #141414; color: #ffffff;">NITI Aayog DARPAN ID</option>
+                                <option value="trust" style="background-color: #141414; color: #ffffff;">State Society / Trust Deed</option>
+                            </select>
+                            <div class="select-arrow-container">
+                                <i class="fa-solid fa-chevron-down" style="font-size: 0.78rem;"></i>
+                            </div>
+                        </div>
+                        <div class="minimal-input-wrap">
+                            <input type="text" id="regDarpan" class="minimal-input" placeholder="NITI Aayog DARPAN ID (e.g. TN/2026/0123456)" maxlength="24" autocomplete="off" style="text-transform: uppercase;">
+                            <div id="regDarpanFeedback" style="display: none; font-size: 0.78rem; margin-top: 6px; padding: 6px 12px; border-radius: 8px; text-align: left; line-height: 1.4;"></div>
+                        </div>
+                        <div style="font-size: 0.72rem; color: rgba(248,113,113,0.85); margin-top: 5px; text-align: left; padding-left: 4px;">
+                            <i class="fa-solid fa-shield-halved" style="color: #38bdf8;"></i> <strong>Required</strong> — Your accreditation ID is verified before account activation.
+                        </div>
+                    </div>
+
+                    <button type="submit" class="minimal-pill-btn">Sign Up</button>
+
+                    <div class="minimal-auth-footer">
+                        Already have an account? <a href="#" id="toLoginLink" class="minimal-switch-link">Sign In</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Email Verification Sent Modal (Minimal Liquid Glass) -->
+    <div id="emailVerifyModal" class="modal-overlay">
+        <div class="modal-content glass-card minimal-auth-card">
+            <button class="modal-close" id="closeEmailVerifyModal" title="Close"><i
+                    class="fa-solid fa-xmark"></i></button>
+            
+            <h2 class="minimal-auth-heading">Verify Your Email</h2>
+            
+            <div class="minimal-info-card">
+                <p class="minimal-info-label">Verification link sent to:</p>
+                <div class="minimal-info-email" id="verifySentEmail">you@domain.com</div>
+            </div>
+
+            <p style="font-size: 0.9rem; color: var(--text-muted, rgba(255,255,255,0.55)); text-align: center; margin: 1rem 0 1.25rem 0; line-height: 1.6;">
+                Check your inbox and <strong style="color: var(--text-primary);">tap the verification link</strong> in the email to activate your account.
+            </p>
+
+            <div style="display: flex; align-items: center; justify-content: center; gap: 10px; color: #34d399; font-size: 0.82rem; font-weight: 500; margin-bottom: 1.25rem; background: rgba(16, 185, 129, 0.08); padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(16, 185, 129, 0.2);">
+                <i class="fa-solid fa-circle-notch fa-spin"></i>
+                <span>Auto-detecting verification across devices...</span>
+            </div>
+
+            <!-- Divider -->
+            <div style="position: relative; text-align: center; margin: 0 0 1.25rem 0;">
+                <div style="position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: rgba(255,255,255,0.08);"></div>
+                <span style="position: relative; background: var(--bg-surface, #0e1512); padding: 0 12px; font-size: 0.72rem; color: var(--text-muted, rgba(255,255,255,0.38)); text-transform: uppercase; letter-spacing: 1px;">Or enter the 6-digit code from the email</span>
+            </div>
+
+            <!-- OTP Code Form (secondary option) -->
+            <form id="verifyOtpForm" style="margin: 0 0 1rem 0;">
+                <div class="minimal-input-wrap" style="margin-bottom: 0.75rem;">
+                    <input type="text" id="verifyOtpInput" class="minimal-input" placeholder="Enter 6-Digit Code" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" inputmode="numeric" style="text-align: center; font-size: 1.4rem; letter-spacing: 8px; font-weight: 700; color: #34d399;">
+                </div>
+                <button type="submit" class="minimal-pill-btn" id="verifyOtpSubmitBtn" style="width: 100%; margin: 0; padding: 0.85rem 1.5rem;">
+                    <i class="fa-solid fa-shield-check"></i> Verify Code & Continue
+                </button>
+            </form>
+            
+            <div style="display: flex; gap: 10px; width: 100%; margin-top: 0.75rem;">
+                <button type="button" class="minimal-pill-btn" id="resendVerificationBtn" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); flex: 1; margin: 0; font-size: 0.88rem; padding: 0.75rem 1rem;">
+                    <i class="fa-solid fa-rotate-right"></i> Resend Email
+                </button>
+                <button type="button" class="minimal-pill-btn" id="dismissEmailVerifyModal" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); flex: 1; margin: 0; font-size: 0.88rem; padding: 0.75rem 1rem;">
+                    Back
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Forgot Password Modal (Minimal Liquid Glass) -->
+    <div id="forgotPasswordModal" class="modal-overlay">
+        <div class="modal-content glass-card minimal-auth-card">
+            <button class="modal-close" onclick="document.getElementById('forgotPasswordModal').classList.remove('active')" title="Close"><i
+                    class="fa-solid fa-xmark"></i></button>
+            
+            <h2 class="minimal-auth-heading">Reset Password</h2>
+            
+            <form id="forgotPasswordForm" class="minimal-auth-form">
+                <!-- Pre-filled Email Display Card -->
+                <div id="forgotEmailPreFilledCard" class="minimal-info-card">
+                    <p class="minimal-info-label">Send secure password reset link to:</p>
+                    <div class="minimal-info-email" id="forgotTargetEmailDisplay">you@domain.com</div>
+                </div>
+
+                <!-- Input fallback (shown if no email was entered in login) -->
+                <div id="forgotEmailInputGroup" class="minimal-input-wrap" style="display: none;">
+                    <input type="email" id="forgotEmail" class="minimal-input" placeholder="Email Address" autocomplete="email">
+                </div>
+
+                <button type="submit" class="minimal-pill-btn">Send Reset Link</button>
+
+                <div class="minimal-auth-footer">
+                    <a href="#" id="changeForgotEmailLink" class="minimal-switch-link">Use different email</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Reset Password Modal (Triggered by Email Link - Minimal Liquid Glass) -->
+    <div id="resetPasswordModal" class="modal-overlay">
+        <div class="modal-content glass-card minimal-auth-card">
+            <button class="modal-close" onclick="document.getElementById('resetPasswordModal').classList.remove('active')" title="Close"><i
+                    class="fa-solid fa-xmark"></i></button>
+            
+            <h2 class="minimal-auth-heading">New Password</h2>
+            <p style="color: rgba(255,255,255,0.6); font-size: 0.88rem; margin: -1.25rem 0 1.5rem;" id="resetPasswordSubtitle">
+                Create a new secure password for your account.
+            </p>
+            
+            <form id="resetPasswordForm" class="minimal-auth-form">
+                <input type="hidden" id="resetTokenInput">
+                <div class="minimal-input-wrap">
+                    <input type="password" id="newPassword" class="minimal-input" placeholder="New Password" required autocomplete="new-password">
+                    <i class="fa-regular fa-eye-slash toggle-password-icon minimal-eye-icon" data-target="newPassword" title="Show/Hide Password"></i>
+                </div>
+                <div class="minimal-input-wrap">
+                    <input type="password" id="confirmNewPassword" class="minimal-input" placeholder="Confirm Password" required autocomplete="new-password">
+                    <i class="fa-regular fa-eye-slash toggle-password-icon minimal-eye-icon" data-target="confirmNewPassword" title="Show/Hide Password"></i>
+                </div>
+                <button type="submit" class="minimal-pill-btn">Update Password</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Secret Restricted Admin Gatekeeper Modal -->
+    <div id="adminAuthModal" class="modal-overlay" style="z-index: 100000;" onclick="if(event.target === this) window.closeAdminAuthModal && window.closeAdminAuthModal();">
+        <div class="modal-content glass-card minimal-auth-card" style="max-width: 440px; background: rgba(10, 15, 12, 0.94); border: 1.5px solid rgba(16, 185, 129, 0.3); box-shadow: 0 30px 80px rgba(0,0,0,0.9), 0 0 50px rgba(16, 185, 129, 0.12); padding: 2.5rem 2.25rem;">
+            <button class="modal-close" onclick="window.closeAdminAuthModal && window.closeAdminAuthModal()" title="Close Gatekeeper">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            
+            <div style="text-align: center; margin-bottom: 1.75rem;">
+                <div style="width: 58px; height: 58px; margin: 0 auto 12px; background: rgba(16, 185, 129, 0.12); border: 1.5px solid rgba(16, 185, 129, 0.35); border-radius: 18px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 25px rgba(16, 185, 129, 0.2);">
+                    <i class="fa-solid fa-shield-halved" style="color: #10b981; font-size: 1.6rem;"></i>
+                </div>
+                <div style="display: inline-block; font-size: 0.72rem; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 800; color: #10b981; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25); padding: 3px 10px; border-radius: 100px; margin-bottom: 8px;">
+                    Restricted Access
+                </div>
+                <h2 style="margin: 0 0 6px; font-size: 1.5rem; font-weight: 800; color: #ffffff; letter-spacing: -0.02em;">
+                    Command Gatekeeper
+                </h2>
+                <p style="margin: 0; color: rgba(255, 255, 255, 0.55); font-size: 0.85rem; line-height: 1.45;">
+                    Authorized personnel only. Enter administrator credentials to access platform governance.
+                </p>
+            </div>
+
+            <form id="adminLoginForm" onsubmit="window.handleAdminLogin && window.handleAdminLogin(event); return false;" class="minimal-auth-form">
+                <div id="adminAuthAlert" style="display: none; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171; border-radius: 12px; padding: 10px 14px; font-size: 0.82rem; margin-bottom: 1rem; text-align: center;"></div>
+
+                <div class="minimal-input-wrap" style="margin-bottom: 1rem;">
+                    <input type="email" id="adminEmailInput" class="minimal-input" placeholder="Admin Email" required autocomplete="username" style="background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.15);">
+                </div>
+
+                <div class="minimal-input-wrap" style="margin-bottom: 1.5rem;">
+                    <input type="password" id="adminPasswordInput" class="minimal-input" placeholder="Admin Password" required autocomplete="current-password" style="background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.15);">
+                    <i class="fa-regular fa-eye-slash toggle-password-icon minimal-eye-icon" data-target="adminPasswordInput" title="Show/Hide Password"></i>
+                </div>
+
+                <button type="submit" id="adminLoginSubmitBtn" class="minimal-pill-btn" style="background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; border: none; font-weight: 700; font-size: 0.95rem; box-shadow: 0 10px 25px rgba(16, 185, 129, 0.35); display: flex; align-items: center; justify-content: center; gap: 8px;">
+                    <i class="fa-solid fa-key"></i> Authenticate & Unlock
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add New Administrator Modal -->
+    <div id="adminAddModal" class="modal-overlay" style="z-index: 100000;" onclick="if(event.target === this) this.classList.remove('active');">
+        <div class="modal-content glass-card minimal-auth-card" style="max-width: 460px; background: #0d0d0d; border: 1.5px solid rgba(255, 255, 255, 0.15); box-shadow: 0 30px 80px rgba(0,0,0,0.95); padding: 2.5rem 2rem;">
+            <button class="modal-close" onclick="document.getElementById('adminAddModal').classList.remove('active')" title="Close">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            
+            <div style="text-align: center; margin-bottom: 1.75rem;">
+                <div style="width: 52px; height: 52px; margin: 0 auto 10px; background: rgba(245, 158, 11, 0.12); border: 1.5px solid rgba(245, 158, 11, 0.35); border-radius: 16px; display: flex; align-items: center; justify-content: center;">
+                    <i class="fa-solid fa-user-shield" style="color: #fbbf24; font-size: 1.5rem;"></i>
+                </div>
+                <h2 style="margin: 0 0 6px; font-size: 1.4rem; font-weight: 800; color: #ffffff;">
+                    Add Platform Administrator
+                </h2>
+                <p style="margin: 0; color: rgba(255, 255, 255, 0.55); font-size: 0.85rem;">
+                    Grant administrative governance credentials to a new officer or partner.
+                </p>
+            </div>
+
+            <form id="createAdminForm" onsubmit="window.handleCreateAdminSubmit && window.handleCreateAdminSubmit(event); return false;" class="minimal-auth-form">
+                <div class="minimal-input-wrap" style="margin-bottom: 1rem;">
+                    <input type="text" id="newAdminOrgInput" class="minimal-input" placeholder="Admin Full Name / Title" required>
+                </div>
+                <div class="minimal-input-wrap" style="margin-bottom: 1rem;">
+                    <input type="email" id="newAdminEmailInput" class="minimal-input" placeholder="Admin Email Address" required>
+                </div>
+                <div class="minimal-input-wrap" style="margin-bottom: 1.5rem;">
+                    <input type="password" id="newAdminPasswordInput" class="minimal-input" placeholder="Admin Password (min 6 chars)" required minlength="6">
+                </div>
+
+                <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                    <button type="button" onclick="document.getElementById('adminAddModal').classList.remove('active')" class="minimal-pill-btn" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: #ffffff;">
+                        Cancel
+                    </button>
+                    <button type="submit" id="createAdminSubmitBtn" class="minimal-pill-btn" style="background: #10b981; border: none; color: #ffffff; font-weight: 700;">
+                        <i class="fa-solid fa-plus"></i> Grant Admin Privileges
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin User / Account Picker Modal (Switch between multiple Vendors and Buyers) -->
+    <div id="adminUserPickerModal" class="modal-overlay" style="z-index: 100000;" onclick="if(event.target === this) window.closeAdminPickerModal && window.closeAdminPickerModal();">
+        <div class="modal-content glass-card" style="max-width: 680px; width: 95%; background: #0c0d10; border: 1.5px solid rgba(255, 255, 255, 0.15); box-shadow: 0 35px 90px rgba(0,0,0,0.98); border-radius: 28px; padding: 2rem; max-height: 85vh; display: flex; flex-direction: column;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.25rem;">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                        <span id="adminPickerPill" style="font-size: 0.72rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; padding: 3px 10px; border-radius: 100px; background: rgba(16,185,129,0.12); color: #34d399; border: 1px solid rgba(16,185,129,0.3);">
+                            <i class="fa-solid fa-store"></i> Vendor Accounts
+                        </span>
+                        <span id="adminPickerCountBadge" style="font-size: 0.75rem; color: rgba(255,255,255,0.6);">0 Accounts</span>
+                    </div>
+                    <h2 id="adminPickerTitle" style="margin: 0; font-size: 1.5rem; font-weight: 800; color: #ffffff;">
+                        Select Account to Inspect
+                    </h2>
+                    <p id="adminPickerSubtitle" style="margin: 4px 0 0; color: rgba(255,255,255,0.55); font-size: 0.88rem;">
+                        Choose which registered organization dashboard you want to view and manage.
+                    </p>
+                </div>
+                <button class="modal-close" onclick="window.closeAdminPickerModal && window.closeAdminPickerModal()" title="Close" style="position: static; margin-left: 10px;">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Search Filter Bar -->
+            <div style="position: relative; margin-bottom: 1.25rem;">
+                <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: rgba(255,255,255,0.4); font-size: 0.95rem;"></i>
+                <input type="text" id="adminPickerSearchInput" placeholder="Filter by organization name, email, phone, or accreditation..." oninput="window.adminFilterPickerUsers && window.adminFilterPickerUsers(this.value)" style="width: 100%; box-sizing: border-box; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; padding: 12px 16px 12px 44px; color: #ffffff; font-size: 0.9rem; outline: none; transition: all 0.2s ease;">
+            </div>
+
+            <!-- Scrollable Accounts List Grid -->
+            <div id="adminPickerListContainer" style="flex: 1; overflow-y: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 10px;">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal - Full Page Premium Liquid-Glass Design -->
+    <div id="settingsModal"
+        style="display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.92); z-index: 99999; align-items: center; justify-content: center; backdrop-filter: blur(10px); overflow-y: auto; padding: 20px 10px;">
+        <div class="settings-modal-card" style="width: 100% !important; max-width: 780px !important; margin: auto !important; padding: 2.5rem !important; max-height: 90vh; overflow-y: auto; background: #0a0a0a !important; border: 1.5px solid rgba(255, 255, 255, 0.12) !important; border-radius: 32px !important; box-shadow: 0 35px 90px rgba(0, 0, 0, 0.98), 0 0 45px rgba(0, 0, 0, 0.8) !important; color: #ffffff !important;">
+
+            <!-- Header Bar -->
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1.5px solid rgba(255, 255, 255, 0.1);">
+                <div style="display: flex; align-items: center; gap: 14px;">
+                    <div
+                        style="width: 48px; height: 48px; background: #171717; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);">
+                        <i class="fa-solid fa-user-gear" style="color: #ffffff; font-size: 1.3rem;"></i>
+                    </div>
+                    <div>
+                        <h2 style="margin: 0; font-size: 1.75rem; font-weight: 700; color: #ffffff; letter-spacing: -0.01em;">Profile Settings</h2>
+                        <p id="settingsSubtitle" style="margin: 0; font-size: 0.88rem; color: rgba(255, 255, 255, 0.6); font-weight: 500;">Manage your organization's identity, contact, and pickup details</p>
+                    </div>
+                </div>
+                <button id="closeSettingsModal" onclick="document.getElementById('settingsModal').style.display='none'"
+                    style="width: 42px; height: 42px; background: rgba(255,255,255,0.08); border: 1.5px solid rgba(255,255,255,0.2); border-radius: 50%; font-size: 1.2rem; cursor: pointer; color: #ffffff; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease;">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="settingsForm" onsubmit="if(window.handleSettingsSubmit) { window.handleSettingsSubmit(event); } else { e.preventDefault(); } return false;">
+
+                <!-- Super Admin Access Option (Only visible to authenticated Administrator) -->
+                <div id="settingsAdminRow" style="display: none; margin-bottom: 1.5rem; background: rgba(16, 185, 129, 0.08); border: 1.5px solid rgba(16, 185, 129, 0.3); border-radius: 20px; padding: 1.25rem 1.5rem; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+                    <div>
+                        <div style="font-weight: 800; color: #10b981; font-size: 0.95rem; display: flex; align-items: center; gap: 8px;">
+                            <i class="fa-solid fa-shield-halved"></i> Super Administrator Access
+                        </div>
+                        <div style="font-size: 0.8rem; color: rgba(255,255,255,0.6); margin-top: 3px;">
+                            Platform oversight, FSSAI / DARPAN credential compliance, and handover audits.
+                        </div>
+                    </div>
+                    <button type="button" onclick="document.getElementById('settingsModal').style.display='none'; window.openAdminPortal();" class="admin-action-btn verify" style="font-size: 0.82rem; padding: 8px 16px;">
+                        Open Admin Command Center &rarr;
+                    </button>
+                </div>
+
+                <!-- SECTION 1: Account Credentials & Identity -->
+                <div style="background: #111111; border: 1.5px solid rgba(255, 255, 255, 0.08); border-radius: 20px; padding: 1.5rem; margin-bottom: 1.5rem;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <i class="fa-solid fa-id-card" style="color: #e5e5e5; font-size: 1.1rem;"></i>
+                            <h3 style="margin: 0; font-size: 0.9rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #f5f5f5;">
+                                Account Identity & Credentials
+                            </h3>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 120px 1fr; gap: 1.5rem; align-items: start;">
+                        <!-- Avatar Column -->
+                        <div style="text-align: center;">
+                            <div style="position: relative; display: inline-block; margin-bottom: 8px;">
+                                <img id="avatarPreview" src="assets/default-avatar.jpg" alt="Avatar"
+                                    style="width: 105px; height: 105px; border-radius: 22px; object-fit: cover; border: 2.5px solid rgba(255, 255, 255, 0.2); display: block; box-shadow: 0 8px 24px rgba(0,0,0,0.6);">
+                                <label for="avatarInput"
+                                    style="position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); background: #262626; border: 1px solid rgba(255, 255, 255, 0.25); color: #ffffff; font-size: 0.65rem; font-weight: 700; padding: 4px 12px; border-radius: 20px; cursor: pointer; white-space: nowrap; letter-spacing: 0.5px; box-shadow: 0 4px 10px rgba(0,0,0,0.5);">
+                                    CHANGE
+                                </label>
+                                <input type="file" id="avatarInput" accept="image/*" style="display: none;">
+                            </div>
+                        </div>
+
+                        <!-- Fields Grid -->
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            <!-- Org Name -->
+                            <div style="grid-column: 1 / -1;">
+                                <label style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: rgba(255,255,255,0.8); margin-bottom: 6px; display: block;">
+                                    Organization / Business Name
+                                </label>
+                                <input type="text" id="orgNameInput" class="minimal-input" placeholder="e.g. Hope Foundation / Elite Bistro" required>
+                            </div>
+
+                            <!-- Email -->
+                            <div>
+                                <label style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: rgba(255,255,255,0.8); margin-bottom: 6px; display: block;">
+                                    Registered Email Address
+                                </label>
+                                <input type="email" id="emailInput" class="minimal-input" placeholder="user@domain.com" readonly style="background: #141414 !important; border: 1px solid rgba(255, 255, 255, 0.12) !important; color: #e5e5e5 !important; font-weight: 600;">
+                            </div>
+
+                            <!-- Account Role -->
+                            <div>
+                                <label style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: rgba(255,255,255,0.8); margin-bottom: 6px; display: block;">
+                                    Portal Account Type
+                                </label>
+                                <input type="text" id="accountTypeInput" class="minimal-input" placeholder="Vendor / NGO" readonly style="background: #141414 !important; border: 1px solid rgba(255, 255, 255, 0.12) !important; color: #e5e5e5 !important; font-weight: 600;">
+                            </div>
+
+                            <!-- Bio -->
+                            <div style="grid-column: 1 / -1;">
+                                <label style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: rgba(255,255,255,0.8); margin-bottom: 6px; display: block;">
+                                    Short Bio / About Us
+                                </label>
+                                <textarea id="bioInput" class="minimal-input" rows="2" style="resize: vertical; min-height: 60px;" placeholder="Describe your organization's mission or food sharing details..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION 2: Contact Details -->
+                <div style="background: #111111; border: 1.5px solid rgba(255, 255, 255, 0.08); border-radius: 20px; padding: 1.5rem; margin-bottom: 1.5rem;">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <i class="fa-solid fa-address-book" style="color: #e5e5e5; font-size: 1.1rem;"></i>
+                        <h3 style="margin: 0; font-size: 0.9rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #f5f5f5;">
+                            Contact & Location Details
+                        </h3>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <label style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: rgba(255,255,255,0.8); margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                                <i class="fa-solid fa-user-tie" style="color: rgba(255, 255, 255, 0.6);"></i> Contact Person
+                            </label>
+                            <input type="text" id="contactPersonInput" class="minimal-input" placeholder="e.g. Rajesh Kumar">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: rgba(255,255,255,0.8); margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                                <i class="fa-solid fa-phone" style="color: rgba(255, 255, 255, 0.6);"></i> Phone Number
+                            </label>
+                            <input type="tel" id="publicPhoneInput" class="minimal-input" placeholder="+91 98765 43210">
+                        </div>
+                        <div style="grid-column: 1 / -1;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; flex-wrap: wrap; gap: 6px;">
+                                <label style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: rgba(255,255,255,0.8); margin: 0; display: flex; align-items: center; gap: 6px;">
+                                    <i class="fa-solid fa-location-dot" style="color: #10b981;"></i> Primary Address & Location
+                                </label>
+                                <button type="button" id="btnDetectGpsLocationBadge" class="gps-locate-btn" onclick="window.detectCurrentGpsLocation && window.detectCurrentGpsLocation()" title="Set this location automatically using device GPS">
+                                    <i class="fa-solid fa-location-crosshairs" id="gpsBadgeIcon"></i> Auto-Detect (GPS)
+                                </button>
+                            </div>
+                            <div style="position: relative; display: flex; align-items: center;">
+                                <input type="text" id="locationInput" class="minimal-input" placeholder="e.g. 123, Main Road, Bengaluru - 560001" style="padding-right: 48px !important; width: 100%;">
+                                <button type="button" id="btnDetectGpsLocationInput" class="gps-input-btn" onclick="window.detectCurrentGpsLocation && window.detectCurrentGpsLocation()" title="Set this location automatically using device GPS">
+                                    <i class="fa-solid fa-location-crosshairs" id="gpsInputIcon" style="font-size: 1rem; pointer-events: none;"></i>
+                                </button>
+                            </div>
+                            <div id="gpsStatusFeedback" style="font-size: 0.78rem; margin-top: 6px; display: none; padding: 6px 12px; border-radius: 8px; transition: all 0.2s ease;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION 3: Compliance & Pickup Logistics -->
+                <div style="background: #111111; border: 1.5px solid rgba(255, 255, 255, 0.08); border-radius: 20px; padding: 1.5rem; margin-bottom: 2rem;">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <i class="fa-solid fa-shield-halved" style="color: #e5e5e5; font-size: 1.1rem;"></i>
+                        <h3 style="margin: 0; font-size: 0.9rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #f5f5f5;">
+                            Compliance & Logistics
+                        </h3>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <!-- FSSAI: Seller only -->
+                        <div id="fssaiFieldWrap" style="grid-column: 1 / -1; display: none;">
+                            <label style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: rgba(255,255,255,0.8); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;">
+                                <span style="display: flex; align-items: center; gap: 6px;">
+                                    <i class="fa-solid fa-shield-halved" style="color: rgba(255, 255, 255, 0.6);"></i> FSSAI License / Registration (14 Digits)
+                                </span>
+                                <span id="fssaiStateTag" style="display: none; font-size: 0.72rem; font-weight: 700; background: rgba(255, 255, 255, 0.1); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 6px; padding: 2px 8px;"></span>
+                            </label>
+                            <input type="text" id="fssaiInput" class="minimal-input" placeholder="e.g. 13324001004521" maxlength="14" style="font-family: monospace; letter-spacing: 1.5px; font-weight: 600;">
+                            <div id="fssaiFeedback" style="font-size: 0.78rem; margin-top: 6px; display: none; padding: 6px 12px; border-radius: 8px; transition: all 0.2s ease;"></div>
+                        </div>
+                        <!-- NGO Accreditation: Buyer / NGO only -->
+                        <div id="darpanFieldWrap" style="grid-column: 1 / -1; display: none;">
+                            <label style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: rgba(255,255,255,0.8); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;">
+                                <span style="display: flex; align-items: center; gap: 6px;">
+                                    <i class="fa-solid fa-shield-halved" style="color: #38bdf8;"></i> NGO Accreditation & Registration
+                                </span>
+                                <span id="darpanStateTag" style="display: none; font-size: 0.72rem; font-weight: 700; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 6px; padding: 2px 8px;"></span>
+                            </label>
+                            <div class="minimal-select-wrap" style="position: relative; width: 100%; margin-bottom: 8px;">
+                                <select id="darpanTypeSelect" class="minimal-input minimal-input-select" style="cursor: pointer; width: 100%;">
+                                    <option value="darpan" style="background-color: #141414; color: #ffffff;">NITI Aayog DARPAN ID</option>
+                                    <option value="trust" style="background-color: #141414; color: #ffffff;">State Society / Trust Deed</option>
+                                </select>
+                                <div class="select-arrow-container">
+                                    <i class="fa-solid fa-chevron-down" style="font-size: 0.78rem;"></i>
+                                </div>
+                            </div>
+                            <input type="text" id="darpanInput" class="minimal-input" placeholder="e.g. TN/2026/0123456" maxlength="24" style="font-family: monospace; letter-spacing: 1.5px; font-weight: 600; text-transform: uppercase;">
+                            <div id="darpanFeedback" style="font-size: 0.78rem; margin-top: 6px; display: none; padding: 6px 12px; border-radius: 8px; transition: all 0.2s ease;"></div>
+                        </div>
+                        <!-- Pickup Instructions -->
+                        <div style="grid-column: 1 / -1;">
+                            <label style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: rgba(255,255,255,0.8); margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                                <i class="fa-solid fa-route" style="color: rgba(255, 255, 255, 0.6);"></i> Pickup Instructions
+                            </label>
+                            <textarea id="pickupInstructionsInput" class="minimal-input" rows="2" style="resize: vertical;" placeholder="e.g. Enter through rear kitchen entrance. Contact manager on duty."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Save & Sign Out Buttons -->
+                <div style="display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap;">
+                    <button type="submit" id="saveSettingsBtn" class="minimal-pill-btn" style="min-width: 220px !important; background: #171717 !important; border: 1px solid rgba(255, 255, 255, 0.25) !important; color: #ffffff !important; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6) !important;">
+                        <i class="fa-solid fa-floppy-disk"></i>&nbsp; Save All Changes
+                    </button>
+                    <button type="button" onclick="document.getElementById('settingsModal').style.display='none'; if(typeof logout === 'function') logout(); else if(typeof window.logout === 'function') window.logout();" class="minimal-pill-btn" style="min-width: 140px !important; background: rgba(239, 68, 68, 0.12) !important; border: 1px solid rgba(239, 68, 68, 0.35) !important; color: #f87171 !important; box-shadow: 0 4px 16px rgba(0,0,0,0.4) !important;">
+                        <i class="fa-solid fa-power-off"></i>&nbsp; Sign Out
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="successModal"
+        style="display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; background: rgba(10, 20, 16, 0.95); z-index: 99999; align-items: center; justify-content: center; backdrop-filter: blur(20px);">
+        <div
+            style="width: 100%; max-width: 480px; padding: 50px 30px; text-align: center; background: var(--bg-surface); border: 1px solid var(--border-glow); border-radius: 32px; box-shadow: 0 30px 80px rgba(16, 185, 129, 0.15); animation: revealUp 0.6s cubic-bezier(0.19, 1, 0.22, 1) forwards;">
+            <div
+                style="width: 100px; height: 100px; background: rgba(16, 185, 129, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 30px; border: 2px solid var(--primary-color);">
+                <i class="fa-solid fa-check" style="font-size: 3rem; color: var(--primary-color);"></i>
+            </div>
+            <h2 style="font-size: 2.2rem; font-weight: 800; margin-bottom: 15px; color: var(--text-primary);">Order
+                Placed!</h2>
+            <p style="font-size: 1.1rem; color: var(--text-muted); margin-bottom: 30px; line-height: 1.6;">Thank you for
+                saving food and nourishing the community. The vendor has been notified.</p>
+            <button
+                onclick="document.getElementById('successModal').style.display='none'; if(typeof renderPortal === 'function') renderPortal();"
+                class="btn btn-primary w-100 btn-glow"
+                style="height: 54px; font-size: 1.1rem; font-weight: 700; border-radius: 14px;">
+                Return to Dashboard
+            </button>
+        </div>
+    </div>
+
+    <!-- Real-Time Comments Modal - Premium Liquid-Glass Design -->
+    <div id="commentsModal"
+        style="display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.88); z-index: 999999; align-items: center; justify-content: center; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); overflow-y: auto; padding: 20px 10px;">
+        <div class="settings-modal-card comments-modal-card"
+            style="width: 100% !important; max-width: 820px !important; margin: auto !important; padding: 2.25rem !important; max-height: 90vh; overflow-y: auto; background: #0d0d0d !important; border: 1px solid rgba(255, 255, 255, 0.08) !important; border-radius: 26px !important; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.98) !important; color: #ffffff !important;">
+
+            <!-- Header Bar -->
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.75rem; padding-bottom: 1.25rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); flex-wrap: wrap; gap: 12px;">
+                <div style="display: flex; align-items: center; gap: 14px;">
+                    <div
+                        style="width: 46px; height: 46px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <i class="fa-solid fa-comments" style="color: var(--accent-primary, #10b981); font-size: 1.25rem;"></i>
+                    </div>
+                    <div>
+                        <h2 style="margin: 0; font-size: 1.5rem; font-weight: 700; color: #ffffff; letter-spacing: -0.01em;">Voices of Impact</h2>
+                        <p style="margin: 2px 0 0; font-size: 0.85rem; color: rgba(255,255,255,0.5);">Community Comments &amp; Live Feedback</p>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <button id="refreshCommentsModalBtn" onclick="if(typeof renderPortalCommentList === 'function') renderPortalCommentList();" title="Refresh"
+                        style="width: 40px; height: 40px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 50%; font-size: 0.95rem; cursor: pointer; color: rgba(255,255,255,0.55); display: flex; align-items: center; justify-content: center; transition: all 0.2s ease;">
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                    </button>
+                    <button id="closeCommentsModal" class="close-comments-modal-btn" onclick="window.closeCommentsModal ? window.closeCommentsModal() : (document.getElementById('commentsModal').style.display='none')"
+                        style="width: 40px; height: 40px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 50%; font-size: 1.1rem; cursor: pointer; color: rgba(255,255,255,0.75); display: flex; align-items: center; justify-content: center; transition: all 0.2s ease;">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Comment Composer -->
+            <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 18px; padding: 1.5rem; margin-bottom: 2rem;">
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 0.75rem;">
+                    <i class="fa-solid fa-feather-pointed" style="color: var(--accent-primary, #10b981);"></i>
+                    <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700; color: #ffffff;">Share Your Voice</h3>
+                </div>
+                <p style="color: rgba(255,255,255,0.5); margin: 0 0 1.25rem; font-size: 0.88rem; line-height: 1.5;">Your comment will broadcast live to the <strong style="color: var(--accent-primary, #10b981);">Voices of Impact</strong> hub across the community.</p>
+                <form id="portal-comment-form" class="nn-form" style="display: flex; flex-direction: column; gap: 1rem;">
+                    <div class="form-group" style="margin: 0;">
+                        <textarea id="portal-comment-text" class="form-control" rows="3" placeholder="Share your experience with Nourish Network..." required
+                            style="width: 100%; resize: vertical; min-height: 80px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 12px 14px; color: #fff; font-size: 0.95rem;"></textarea>
+                    </div>
+                    <button type="submit" class="nn-publish-btn" style="width: 100%; padding: 12px 20px; font-weight: 700; font-size: 0.95rem; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px;">
+                        Broadcast to Voices of Impact <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Live Comments Container -->
+            <div>
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+                    <h4 style="margin: 0; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.6); font-weight: 700;">Community Feed</h4>
+                </div>
+                <div id="portal-comments-list" style="display: flex; flex-direction: column; gap: 1rem;"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Real-Time History Modal - Premium Liquid-Glass Design -->
+    <div id="historyModal"
+        style="display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.88); z-index: 999999; align-items: center; justify-content: center; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); overflow-y: auto; padding: 20px 10px;">
+        <div class="settings-modal-card history-modal-card"
+            style="width: 100% !important; max-width: 860px !important; margin: auto !important; padding: 2.5rem !important; max-height: 90vh; overflow-y: auto; background: #0d0d0d !important; border: 1px solid rgba(255, 255, 255, 0.07) !important; border-radius: 24px !important; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.98) !important; color: #ffffff !important;">
+
+            <!-- Header Bar -->
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; padding-bottom: 1.25rem; border-bottom: 1px solid rgba(255, 255, 255, 0.07); flex-wrap: wrap; gap: 12px;">
+                <div style="display: flex; align-items: center; gap: 14px;">
+                    <div
+                        style="width: 46px; height: 46px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <i class="fa-solid fa-clock-rotate-left" style="color: rgba(255,255,255,0.6); font-size: 1.2rem;"></i>
+                    </div>
+                    <h2 style="margin: 0; font-size: 1.5rem; font-weight: 700; color: #ffffff; letter-spacing: -0.01em;">Claim History</h2>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <button id="refreshHistoryModalBtn" onclick="if(typeof loadPortalHistory === 'function') loadPortalHistory();" title="Refresh"
+                        style="width: 40px; height: 40px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 50%; font-size: 0.95rem; cursor: pointer; color: rgba(255,255,255,0.55); display: flex; align-items: center; justify-content: center; transition: all 0.2s ease;">
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                    </button>
+                    <button id="closeHistoryModal" class="close-history-modal-btn" onclick="window.closeHistoryModal ? window.closeHistoryModal() : (document.getElementById('historyModal').style.display='none')"
+                        style="width: 40px; height: 40px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 50%; font-size: 1.1rem; cursor: pointer; color: rgba(255,255,255,0.75); display: flex; align-items: center; justify-content: center; transition: all 0.2s ease;">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dynamic Live History Container -->
+            <div id="modal-history-container" style="display: flex; flex-direction: column; gap: 1.25rem;">
+                <div style="text-align: center; padding: 2rem;">
+                    <div class="thinking-orb-slot" data-text="Loading claim records...." data-state="searching"></div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Physical Handover Verification Modal (for Donating Vendor) -->
+    <div id="handoverVerifyModal" onclick="if(event.target === this) (window.closeHandoverVerifyModal ? window.closeHandoverVerifyModal() : this.style.display='none')"
+        style="display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.92); z-index: 9999999; align-items: center; justify-content: center; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 20px 10px;">
+        <div class="settings-modal-card"
+            style="width: 100% !important; max-width: 520px !important; margin: auto !important; padding: 2.5rem !important; background: #0a0a0a !important; border: 1.5px solid rgba(255, 255, 255, 0.14) !important; border-radius: 28px !important; box-shadow: 0 35px 90px rgba(0, 0, 0, 0.98) !important; color: #ffffff !important; text-align: center;">
+
+            <!-- Header -->
+            <div style="display: flex; justify-content: flex-end; margin-bottom: 0.5rem;">
+                <button type="button" id="closeHandoverVerifyModal" onclick="if(window.closeHandoverVerifyModal){window.closeHandoverVerifyModal();} document.getElementById('handoverVerifyModal').style.display='none';"
+                    style="width: 38px; height: 38px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); border-radius: 50%; font-size: 1.1rem; cursor: pointer; pointer-events: auto; position: relative; z-index: 10; color: #ffffff; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease;">
+                    <i class="fa-solid fa-xmark" style="pointer-events: none;"></i>
+                </button>
+            </div>
+
+            <div style="width: 58px; height: 58px; background: rgba(16, 185, 129, 0.12); border: 1.5px solid rgba(16, 185, 129, 0.35); border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 1rem; box-shadow: 0 8px 24px rgba(16, 185, 129, 0.2);">
+                <i class="fa-solid fa-shield-halved" style="color: #10b981; font-size: 1.7rem;"></i>
+            </div>
+
+            <h2 style="margin: 0 0 6px; font-size: 1.6rem; font-weight: 700; color: #ffffff;">Verify Food Handover</h2>
+            <p style="margin: 0 0 1.5rem; font-size: 0.88rem; color: rgba(255,255,255,0.6); line-height: 1.5;">
+                Ask the recipient NGO / pickup volunteer for the <strong>4-digit security PIN</strong> displayed on their device.
+            </p>
+
+            <!-- Order Snapshot Box -->
+            <div id="verifyModalOrderSummary"
+                style="background: #141414; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 1rem 1.25rem; margin-bottom: 1.75rem; text-align: left; display: flex; align-items: center; gap: 14px;">
+                <div style="width: 44px; height: 44px; border-radius: 10px; background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <i class="fa-solid fa-utensils" style="color: #e5e5e5; font-size: 1.1rem;"></i>
+                </div>
+                <div style="flex: 1; overflow: hidden;">
+                    <div id="verifyModalFoodName" style="font-weight: 700; font-size: 0.95rem; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Surplus Meal</div>
+                    <div style="font-size: 0.82rem; color: rgba(255,255,255,0.55); margin-top: 2px;">
+                        Handing to: <strong id="verifyModalBuyerName" style="color: #e5e5e5;">NGO Partner</strong> · <span id="verifyModalQty">Portions</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4-Digit Input Boxes -->
+            <div style="margin-bottom: 1.5rem;">
+                <label style="font-size: 0.78rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: rgba(255,255,255,0.7); display: block; margin-bottom: 12px;">
+                    Enter 4-Digit Recipient PIN
+                </label>
+                <div class="handover-pin-inputs" style="display: flex; justify-content: center; gap: 12px;">
+                    <input type="text" class="handover-digit-box" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-index="0">
+                    <input type="text" class="handover-digit-box" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-index="1">
+                    <input type="text" class="handover-digit-box" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-index="2">
+                    <input type="text" class="handover-digit-box" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-index="3">
+                </div>
+                <div id="verifyModalError" style="display: none; color: #f87171; font-size: 0.85rem; font-weight: 600; margin-top: 12px; padding: 8px 12px; background: rgba(239, 68, 68, 0.1); border-radius: 10px; border: 1px solid rgba(239, 68, 68, 0.25);"></div>
+            </div>
+
+            <button type="button" id="btnConfirmHandover" onclick="if(window.submitHandoverVerification){window.submitHandoverVerification();}" class="minimal-pill-btn"
+                style="width: 100% !important; min-height: 50px !important; background: #10b981 !important; color: #ffffff !important; border: none !important; font-weight: 700; font-size: 1rem; border-radius: 100px; box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35) !important; cursor: pointer; pointer-events: auto; position: relative; z-index: 10;">
+                <i class="fa-solid fa-check-double" style="pointer-events: none;"></i>&nbsp; Verify & Complete Handover
+            </button>
+
+            <!-- Divider -->
+            <div style="margin: 1.25rem 0 0.85rem; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                <span style="height: 1px; flex: 1; background: rgba(255,255,255,0.1);"></span>
+                <span style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: rgba(255,255,255,0.45);">OR INSTANT SCAN</span>
+                <span style="height: 1px; flex: 1; background: rgba(255,255,255,0.1);"></span>
+            </div>
+
+            <button type="button" id="btnLaunchCameraScanner" class="btn-open-scanner"
+                style="width: 100%; padding: 12px 18px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.2); color: #ffffff; border-radius: 100px; font-weight: 600; font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease;">
+                <i class="fa-solid fa-camera" style="color: #10b981;"></i> Scan Recipient QR Pass
+            </button>
+        </div>
+    </div>
+
+    <!-- In-App Camera QR Scanner Modal -->
+    <div id="qrCameraScannerModal" onclick="if(event.target === this) (window.stopCameraScanner ? window.stopCameraScanner() : this.style.display='none')"
+        style="display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.95); z-index: 99999999; align-items: center; justify-content: center; backdrop-filter: blur(14px); padding: 15px;">
+        <div style="width: 100%; max-width: 440px; background: #0a0a0a; border: 1.5px solid rgba(255, 255, 255, 0.16); border-radius: 28px; padding: 2rem; box-shadow: 0 40px 100px rgba(0, 0, 0, 0.98); color: #ffffff; text-align: center; position: relative;">
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+                <div style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.1rem;">
+                    <i class="fa-solid fa-camera" style="color: #10b981;"></i> Live Handover Scanner
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <button type="button" id="btnSwitchCamera" title="Switch Camera" style="display: none; width: 36px; height: 36px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); border-radius: 50%; font-size: 0.95rem; cursor: pointer; color: #ffffff; align-items: center; justify-content: center;">
+                        <i class="fa-solid fa-camera-rotate"></i>
+                    </button>
+                    <button type="button" id="btnToggleTorch" title="Toggle Light" style="display: none; width: 36px; height: 36px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); border-radius: 50%; font-size: 0.95rem; cursor: pointer; color: #ffffff; align-items: center; justify-content: center;">
+                        <i class="fa-solid fa-bolt"></i>
+                    </button>
+                    <button type="button" id="closeQrCameraScannerModal" onclick="window.stopCameraScanner ? window.stopCameraScanner() : (document.getElementById('qrCameraScannerModal').style.display='none')"
+                        style="width: 36px; height: 36px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); border-radius: 50%; font-size: 1rem; cursor: pointer; color: #ffffff; display: flex; align-items: center; justify-content: center;">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Viewfinder with animated laser line & corner guides -->
+            <div id="scannerViewfinderWrap" style="position: relative; width: 100%; max-width: 320px; height: 320px; margin: 0 auto 1.25rem; border-radius: 22px; overflow: hidden; background: #000000; border: 2px solid rgba(16, 185, 129, 0.4); box-shadow: 0 0 30px rgba(16, 185, 129, 0.2);">
+                <div id="qrReaderContainer" style="width: 100%; height: 100%;"></div>
+                <div class="scanner-laser-line"></div>
+                <div class="scanner-corner-guide scanner-corner-tl"></div>
+                <div class="scanner-corner-guide scanner-corner-tr"></div>
+                <div class="scanner-corner-guide scanner-corner-bl"></div>
+                <div class="scanner-corner-guide scanner-corner-br"></div>
+            </div>
+
+            <p style="margin: 0 0 1rem; font-size: 0.84rem; color: rgba(255,255,255,0.7); line-height: 1.5;">
+                Point your camera at the <strong>Pickup Handover Pass</strong> on the NGO driver's phone.
+            </p>
+
+            <!-- Scanner Helper Controls (Photo Scan & Demo Test) -->
+            <div style="display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap;">
+                <label for="qrFileInput" class="scanner-ctrl-btn" style="cursor: pointer; font-size: 0.8rem; padding: 7px 14px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); border-radius: 100px; color: #e2e8f0; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease;">
+                    <i class="fa-solid fa-image" style="color: #38bdf8;"></i> Scan Image
+                </label>
+                <input type="file" id="qrFileInput" accept="image/*" style="display: none;">
+
+                <button type="button" id="btnSimulateScan" class="scanner-ctrl-btn" style="cursor: pointer; font-size: 0.8rem; padding: 7px 14px; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 100px; color: #34d399; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease;">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Demo Test Scan
+                </button>
+            </div>
+
+            <div id="scannerDeviceStatus" style="font-size: 0.74rem; color: rgba(255,255,255,0.45); margin-top: 10px;">
+                <i class="fa-solid fa-video"></i> Auto-detecting best camera...
+            </div>
+        </div>
+    </div>
+
+    <!-- Handover Pass QR Code Modal (for Recipient / NGO) -->
+    <div id="handoverQrModal" onclick="if(event.target === this) (window.closeHandoverQrModal ? window.closeHandoverQrModal() : this.style.display='none')"
+        style="display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.92); z-index: 9999999; align-items: center; justify-content: center; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 20px 10px;">
+        <div class="settings-modal-card"
+            style="width: 100% !important; max-width: 440px !important; margin: auto !important; padding: 2.25rem !important; background: #0a0a0a !important; border: 1.5px solid rgba(255, 255, 255, 0.14) !important; border-radius: 28px !important; box-shadow: 0 35px 90px rgba(0, 0, 0, 0.98) !important; color: #ffffff !important; text-align: center;">
+
+            <!-- Header -->
+            <div style="display: flex; justify-content: flex-end; margin-bottom: 0.25rem;">
+                <button type="button" id="closeHandoverQrModal" onclick="window.closeHandoverQrModal ? window.closeHandoverQrModal() : (document.getElementById('handoverQrModal').style.display='none')"
+                    style="width: 38px; height: 38px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); border-radius: 50%; font-size: 1.1rem; cursor: pointer; color: #ffffff; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease;">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div style="width: 52px; height: 52px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 0.75rem;">
+                <i class="fa-solid fa-qrcode" style="color: #ffffff; font-size: 1.5rem;"></i>
+            </div>
+
+            <h2 style="margin: 0 0 4px; font-size: 1.5rem; font-weight: 700; color: #ffffff;">Pickup Handover Pass</h2>
+            <p id="qrModalFoodTitle" style="margin: 0 0 1.25rem; font-size: 0.88rem; color: rgba(255,255,255,0.6);">
+                Show this QR or security code to the donor kitchen staff
+            </p>
+
+            <!-- Dynamic Real-Time Handover Verified Banner (Auto-shown via WebSockets when verified) -->
+            <div id="handoverLiveSuccessBanner" style="display: none; padding: 1.75rem 1.25rem; background: rgba(16, 185, 129, 0.12); border: 1.5px solid #10b981; border-radius: 22px; margin-bottom: 1.25rem; text-align: center; box-shadow: 0 10px 30px rgba(16, 185, 129, 0.25);">
+                <div style="width: 64px; height: 64px; border-radius: 50%; background: #10b981; color: #ffffff; display: inline-flex; align-items: center; justify-content: center; font-size: 2rem; margin-bottom: 12px; box-shadow: 0 0 25px rgba(16,185,129,0.6);">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <h3 style="margin: 0 0 6px; color: #10b981; font-size: 1.35rem; font-weight: 800;">Handover Verified!</h3>
+                <p style="margin: 0; color: rgba(255,255,255,0.85); font-size: 0.88rem; line-height: 1.4;">
+                    Meal has been physically collected and confirmed in real time by the donor kitchen.
+                </p>
+                <div style="margin-top: 14px; font-size: 0.78rem; font-weight: 700; color: #34d399; letter-spacing: 0.5px;">
+                    <i class="fa-solid fa-bolt"></i> Synced via Nourish Real-Time Network
+                </div>
+            </div>
+
+            <!-- QR Code Graphic Container -->
+            <div id="qrCodeWrapper" style="background: #ffffff; padding: 16px; border-radius: 20px; display: inline-block; margin-bottom: 1.25rem; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+                <img id="handoverQrImg" src="" alt="Handover QR" style="width: 200px; height: 200px; display: block; object-fit: contain;">
+            </div>
+
+            <!-- Big 4-Digit Display -->
+            <div id="qrPinWrapper" style="background: #141414; border: 1.5px solid rgba(255, 255, 255, 0.12); border-radius: 18px; padding: 1rem; margin-bottom: 1.25rem;">
+                <div style="font-size: 0.75rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: rgba(255,255,255,0.55); margin-bottom: 6px;">
+                    Handover Verification PIN
+                </div>
+                <div id="qrModalDigits" style="font-family: monospace; font-size: 2.2rem; font-weight: 800; letter-spacing: 10px; color: #10b981;">
+                    ----
+                </div>
+            </div>
+            
+            <!-- WhatsApp Driver Dispatch Action Button -->
+            <button type="button" id="btnShareQrOnWhatsApp" class="btn-whatsapp-dispatch"
+                style="width: 100% !important; justify-content: center; padding: 11px 18px !important; font-size: 0.92rem !important; margin-bottom: 1.25rem !important; border-radius: 14px !important;">
+                <i class="fa-brands fa-whatsapp" style="font-size: 1.25rem;"></i> Send Pass to Driver via WhatsApp
+            </button>
+
+            <p style="margin: 0; font-size: 0.8rem; color: rgba(255,255,255,0.45); line-height: 1.4;">
+                <i class="fa-solid fa-lock" style="color: #10b981;"></i> Cryptographically secured for fraud prevention.
+            </p>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+
+    <!-- Floating Bottom Navigation (Elite Dock) -->
+    <nav class="bottom-nav">
+        <div class="bottom-dock-wrapper">
+            <div class="bottom-nav-container">
+                <a href="#home" class="nav-item active landing-only">
+                    <i class="fa-solid fa-house"></i>
+                    <span>Home</span>
+                </a>
+
+                <!-- Buyer specific items -->
+                <a href="#" class="nav-item buyer-only" id="cart-toggle-dock" style="display: none;">
+                    <i class="fa-solid fa-basket-shopping"></i>
+                    <span>Cart</span>
+                    <span class="cart-count">0</span>
+                </a>
+
+                <!-- Seller specific items -->
+                <a href="#" class="nav-item seller-only" id="add-listing-dock" style="display: none;">
+                    <i class="fa-solid fa-circle-plus"></i>
+                    <span>Add</span>
+                </a>
+
+                <!-- Admin specific items -->
+                <a href="javascript:void(0)" class="nav-item admin-only admin-dock-item active" id="adm-dock-btn-compliance" style="display: none;" onclick="window.adminSwitchTab && window.adminSwitchTab('compliance', true); return false;" title="User Approvals">
+                    <i class="fa-solid fa-id-card"></i>
+                    <span><span class="full-txt">User </span>Approvals</span>
+                    <span class="admin-dock-badge" id="adm-dock-badge-compliance">0</span>
+                </a>
+                <a href="javascript:void(0)" class="nav-item admin-only admin-dock-item" id="adm-dock-btn-listings" style="display: none;" onclick="window.adminSwitchTab && window.adminSwitchTab('listings', true); return false;" title="Food Listings">
+                    <i class="fa-solid fa-utensils"></i>
+                    <span><span class="full-txt">Food </span>Listings</span>
+                    <span class="admin-dock-badge" id="adm-dock-badge-listings">0</span>
+                </a>
+                <a href="javascript:void(0)" class="nav-item admin-only admin-dock-item" id="adm-dock-btn-handovers" style="display: none;" onclick="window.adminSwitchTab && window.adminSwitchTab('handovers', true); return false;" title="Order Handovers">
+                    <i class="fa-solid fa-handshake-angle"></i>
+                    <span><span class="full-txt">Order </span>Handovers</span>
+                    <span class="admin-dock-badge" id="adm-dock-badge-handovers">0</span>
+                </a>
+                <a href="javascript:void(0)" class="nav-item admin-only admin-dock-item" id="adm-dock-btn-users" style="display: none;" onclick="window.adminSwitchTab && window.adminSwitchTab('users', true); return false;" title="User Directory">
+                    <i class="fa-solid fa-users-gear"></i>
+                    <span><span class="full-txt">User </span>Directory</span>
+                    <span class="admin-dock-badge" id="adm-dock-badge-users">0</span>
+                </a>
+
+
+
+                <!-- Landing page specific items -->
+                <a href="#about" class="nav-item landing-only">
+                    <i class="fa-solid fa-circle-question"></i>
+                    <span>About</span>
+                </a>
+                <a href="#how-it-works" class="nav-item landing-only">
+                    <i class="fa-solid fa-gears"></i>
+                    <span>Process</span>
+                </a>
+                <a href="#impact" class="nav-item landing-only">
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span>Impact</span>
+                </a>
+
+                <a href="#community" class="nav-item landing-only">
+                    <i class="fa-solid fa-comments"></i>
+                    <span>Comments</span>
+                </a>
+
+                <!-- Portal Comments Button (Shown in both buyer and seller portals) -->
+                <a href="javascript:void(0)" class="nav-item portal-comments-dock" id="comments-toggle-dock" style="display: none;" onclick="if(window.openCommentsModal){window.openCommentsModal();}else if(window.openPortalComments){window.openPortalComments();}return false;">
+                    <i class="fa-solid fa-comments"></i>
+                    <span>Comments</span>
+                    <span class="dock-badge" id="comments-dock-badge" style="display: none;">0</span>
+                </a>
+
+                <!-- Portal History Button (Shown before settings icon for both portals) -->
+                <a href="javascript:void(0)" class="nav-item portal-history-dock" id="history-toggle-dock" style="display: none;" onclick="if(window.openHistoryModal){window.openHistoryModal();}return false;">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span>History</span>
+                    <span class="dock-badge" id="history-dock-badge" style="display: none;">0</span>
+                </a>
+
+                <!-- Global Login/Logout -->
+                <a href="#" class="nav-item" id="settings-toggle-dock" style="display: none;">
+                    <i class="fa-solid fa-gear"></i>
+                    <span>Settings</span>
+                </a>
+
+                <a href="#" class="nav-item" id="login-toggle-dock">
+                    <i class="fa-solid fa-user"></i>
+                    <span id="login-text-dock">Login</span>
+                </a>
+            </div>
+
+            <!-- Standalone Theme Toggle Button on Right Side -->
+            <button id="theme-toggle" class="dock-theme-btn" aria-label="Toggle Theme" title="Toggle Theme">
+                <i class="fa-solid fa-moon"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- SVG Gooey Filter for Liquid Animation -->
+    <svg style="visibility: hidden; position: absolute;" width="0" height="0" xmlns="http://www.w3.org/2000/svg"
+        version="1.1">
+        <defs>
+            <filter id="nn-gooey">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="blur" />
+                <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 19 -9"
+                    result="goo" />
+                <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+            </filter>
+        </defs>
+    </svg>
+
+    <!-- Custom Script -->
+    <script src="script.js?v=3.3"></script>
+
+    <script>
+    window.addEventListener('DOMContentLoaded', () => {
+        const overlay = document.getElementById('page-boot-overlay');
+        if (overlay) overlay.style.display = 'none';
+
+        const home = document.getElementById('home-portal');
+        if (home) home.style.display = 'none';
+
+        const root = document.getElementById('nn-portals-root');
+        if (root) {
+            root.style.display = 'block';
+            root.innerHTML = `
+                <div class="portal-wrapper" style="padding-top: 80px; min-height: 100vh; background: #070B14; color: #fff;">
+                    <div style="max-width: 1300px; margin: 0 auto; padding: 1.5rem 2rem 5rem;">
+                        
+                        <!-- Portal Top Header -->
+                        <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(18,26,47,0.85); border: 1.5px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 20px 28px; margin-bottom: 24px; backdrop-filter: blur(20px);">
+                            <div style="display: flex; align-items: center; gap: 16px;">
+                                <div style="width: 48px; height: 48px; border-radius: 14px; background: rgba(16,185,129,0.15); border: 1.5px solid #10b981; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: #10b981;">
+                                    <i class="fa-solid fa-shop"></i>
+                                </div>
+                                <div>
+                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                        <h2 style="font-size: 1.4rem; font-weight: 800; color: #fff; margin: 0;">SELLER PORTAL</h2>
+                                        <span style="background: rgba(16,185,129,0.2); color: #10b981; border: 1px solid #10b981; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 700;">● PORTAL 01: FOOD DONOR</span>
+                                    </div>
+                                    <p style="color: #94a3b8; font-size: 0.85rem; margin-top: 4px;">Commercial Kitchen: <strong>The Grand Luxury Palace Hotel</strong> &bull; <span style="color: #38bdf8;"><i class="fa-solid fa-shield-halved"></i> FSSAI #13326001000001 (Verified Commercial)</span></p>
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 16px;">
+                                <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); padding: 8px 16px; border-radius: 12px; text-align: center;">
+                                    <div style="font-size: 1.2rem; font-weight: 800; color: #10b981;">1,250</div>
+                                    <div style="font-size: 0.7rem; color: #94a3b8; text-transform: uppercase;">Meals Shared</div>
+                                </div>
+                                <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); padding: 8px 16px; border-radius: 12px; text-align: center;">
+                                    <div style="font-size: 1.2rem; font-weight: 800; color: #38bdf8;">1.87 Tons</div>
+                                    <div style="font-size: 0.7rem; color: #94a3b8; text-transform: uppercase;">CO2 Abated</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2-Column Portal Layout -->
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+                            
+                            <!-- Post Surplus Food Form -->
+                            <div style="background: rgba(18,26,47,0.75); border: 1.5px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 24px; backdrop-filter: blur(16px);">
+                                <h3 style="font-size: 1.15rem; font-weight: 700; color: #fff; margin-bottom: 6px;"><i class="fa-solid fa-utensils" style="color: #10b981;"></i> List Fresh Surplus Meal</h3>
+                                <p style="font-size: 0.82rem; color: #94a3b8; margin-bottom: 20px;">Instantly dispatches notification to accredited NGOs in 5km radius</p>
+                                
+                                <div style="margin-bottom: 14px;">
+                                    <label style="font-size: 0.8rem; color: #94a3b8; display: block; margin-bottom: 6px;">Food Description</label>
+                                    <input type="text" value="50 Trays Fresh Chicken & Veg Dum Biryani" style="width: 100%; background: #0b1120; border: 1.5px solid #10b981; border-radius: 10px; padding: 10px 14px; color: #fff; font-size: 0.9rem;" readonly>
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+                                    <div>
+                                        <label style="font-size: 0.8rem; color: #94a3b8; display: block; margin-bottom: 6px;">Quantity / Portions</label>
+                                        <input type="text" value="25 kg (50 Portions)" style="width: 100%; background: #0b1120; border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 10px 14px; color: #fff; font-size: 0.9rem;" readonly>
+                                    </div>
+                                    <div>
+                                        <label style="font-size: 0.8rem; color: #94a3b8; display: block; margin-bottom: 6px;">Pickup Deadline</label>
+                                        <input type="text" value="Today by 09:30 PM" style="width: 100%; background: #0b1120; border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 10px 14px; color: #fff; font-size: 0.9rem;" readonly>
+                                    </div>
+                                </div>
+                                <div style="margin-bottom: 20px;">
+                                    <label style="font-size: 0.8rem; color: #94a3b8; display: block; margin-bottom: 6px;">Safe Consumption Timer</label>
+                                    <div style="background: #0b1120; border: 1px solid rgba(245,158,11,0.4); border-radius: 10px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center;">
+                                        <span style="font-size: 0.85rem; color: #f59e0b;"><i class="fa-solid fa-clock"></i> Auto-Expiry Countdown Armed</span>
+                                        <span style="background: rgba(245,158,11,0.2); color: #f59e0b; padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 0.8rem;">03h 48m left</span>
+                                    </div>
+                                </div>
+                                <button style="width: 100%; background: linear-gradient(135deg, #10b981, #059669); border: none; padding: 12px; border-radius: 10px; font-weight: 700; color: #05150f; font-size: 0.95rem; cursor: pointer; box-shadow: 0 0 20px rgba(16,185,129,0.3);">
+                                    <i class="fa-solid fa-paper-plane"></i> Broadcast Surplus to Nearby NGOs &rarr;
+                                </button>
+                            </div>
+
+                            <!-- Active Batches on Live Marketplace -->
+                            <div style="background: rgba(18,26,47,0.75); border: 1.5px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 24px; backdrop-filter: blur(16px);">
+                                <h3 style="font-size: 1.15rem; font-weight: 700; color: #fff; margin-bottom: 6px;"><i class="fa-solid fa-signal" style="color: #38bdf8;"></i> Active Surplus Batches</h3>
+                                <p style="font-size: 0.82rem; color: #94a3b8; margin-bottom: 20px;">Live status visible to accredited community buyers</p>
+                                
+                                <div style="background: #0b1120; border: 1.5px solid #10b981; border-radius: 14px; padding: 18px; margin-bottom: 14px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                        <span style="background: rgba(16,185,129,0.2); color: #10b981; border: 1px solid #10b981; padding: 3px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 700;">● READY FOR PICKUP</span>
+                                        <span style="font-size: 0.75rem; color: #94a3b8;">Batch #B-8941</span>
+                                    </div>
+                                    <h4 style="font-size: 1.1rem; color: #fff; margin-bottom: 4px;">50 Trays Fresh Chicken & Veg Dum Biryani</h4>
+                                    <p style="color: #94a3b8; font-size: 0.8rem; margin-bottom: 12px;">Portions: 50 Servings &bull; Safe Window: 3h 48m &bull; Location: Besant Nagar Kitchen</p>
+                                    <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 10px;">
+                                        <span style="color: #38bdf8; font-size: 0.8rem;"><i class="fa-solid fa-truck"></i> Awaiting NGO Claim</span>
+                                        <span style="background: rgba(255,255,255,0.06); padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; color: #e2e8f0;">FSSAI Compliant</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+    });
+    </script>
+    </body>
+
+</html>
+<!-- Nourish Network v1.0.1 - Auto-Deploy Test -->

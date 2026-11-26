@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>Dashboard - Nourish Network</title>
+    <link rel="stylesheet" href="styles.css?v=2.2">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .dashboard-container {
+            padding-top: 100px;
+            min-height: 100vh;
+            background: #f8fafc;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .user-welcome h1 {
+            font-size: 1.8rem;
+            color: #1e293b;
+        }
+
+        .user-welcome span {
+            color: #64748b;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 992px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .card-header i {
+            color: var(--primary-color);
+            font-size: 1.2rem;
+        }
+
+        .form-control {
+            margin-bottom: 15px;
+        }
+
+        .listings-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .food-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            transition: transform 0.2s;
+            border: 1px solid #e2e8f0;
+        }
+
+        .food-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .food-card .vendor-name {
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .food-card .food-desc {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .food-card .food-meta {
+            font-size: 0.9rem;
+            color: #64748b;
+            margin-bottom: 15px;
+        }
+
+        .food-card .food-meta div {
+            margin-bottom: 5px;
+        }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-available {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-claimed {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #64748b;
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navbar -->
+    <nav class="navbar scrolled">
+        <div class="container nav-container">
+            <a href="index.html" class="logo">
+                <i class="fa-solid fa-leaf"></i>
+                <span>Nourish Network</span>
+            </a>
+            <div class="nav-buttons">
+                <button id="settingsBtn" class="btn btn-outline" style="border: none;"><i class="fa-solid fa-gear"></i> Settings</button>
+                <button id="logoutBtn" class="btn btn-outline">Log Out</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="dashboard-container">
+        <div class="container">
+            <div class="dashboard-header animate-on-scroll fade-up">
+                <div class="user-welcome">
+                    <h1>Welcome, <span id="userName">User</span></h1>
+                    <span id="userTypeBadge" class="badge">Account Type</span>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <!-- Sidebar: Actions / Profile -->
+                <aside class="dashboard-sidebar">
+                    <!-- Restaurant/Vendor Action: Post Food -->
+                    <div id="vendorActionBox" class="glass-card animate-on-scroll slide-right" style="display: none;">
+                        <div class="card-header">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                            <h3>Share Fresh Food</h3>
+                        </div>
+                        <form id="postFoodForm">
+                            <div class="form-group">
+                                <label for="foodDesc">What's the food?</label>
+                                <input type="text" id="foodDesc" class="form-control" placeholder="e.g. 10 Trays of Biryani" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="foodQty">Quantity (approx)</label>
+                                <input type="text" id="foodQty" class="form-control" placeholder="e.g. 15 kg / 50 servings" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="pickupTime">Pickup By Time</label>
+                                <input type="text" id="pickupTime" class="form-control" placeholder="e.g. Today by 9:00 PM" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="expiryTime">Expiry Date & Time</label>
+                                <input type="datetime-local" id="expiryTime" class="form-control" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Post Listing <i class="fa-solid fa-paper-plane"></i></button>
+                        </form>
+                    </div>
+
+                    <!-- NGO Info Box -->
+                    <div id="ngoActionBox" class="glass-card animate-on-scroll slide-right" style="display: none;">
+                        <div class="card-header">
+                            <i class="fa-solid fa-circle-info"></i>
+                            <h3>Find Food</h3>
+                        </div>
+                        <p>Browse available food listings from restaurants nearby. Click "Claim" to reserve a listing for your organization.</p>
+                        <ul class="feature-list" style="margin-top: 15px;">
+                            <li><i class="fa-solid fa-check"></i> Quality Verified</li>
+                            <li><i class="fa-solid fa-check"></i> Free of cost</li>
+                            <li><i class="fa-solid fa-check"></i> Immediate pickup</li>
+                        </ul>
+                    </div>
+                </aside>
+
+                <!-- Main Content: Listings -->
+                <main class="dashboard-main">
+                    <!-- Analytics Dashboard (Hidden for NGOs) -->
+                    <div id="analyticsDashboard" class="glass-card animate-on-scroll fade-up" style="display: none; margin-bottom: 30px;">
+                        <div class="card-header">
+                            <i class="fa-solid fa-chart-line"></i>
+                            <h3>Impact Analytics</h3>
+                        </div>
+                        <div class="analytics-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                            <div class="stat-box" style="padding: 1.5rem; text-align: center; background: rgba(16, 185, 129, 0.05); border: 1px solid var(--border-glow); border-radius: 15px;">
+                                <h4 style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 5px;">Total Meals Saved</h4>
+                                <p id="totalMealsStat" style="font-size: 2rem; font-weight: 800; color: var(--primary-color); margin: 0;">0</p>
+                            </div>
+                            <div class="stat-box" style="padding: 1.5rem; text-align: center; background: rgba(16, 185, 129, 0.05); border: 1px solid var(--border-glow); border-radius: 15px;">
+                                <h4 style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 5px;">Est. CO2 Offset (kg)</h4>
+                                <p id="co2OffsetStat" style="font-size: 2rem; font-weight: 800; color: var(--primary-color); margin: 0;">0.0</p>
+                            </div>
+                        </div>
+                        <div style="position: relative; height: 250px; width: 100%;">
+                            <canvas id="impactChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="glass-card animate-on-scroll fade-up delay-200" style="min-height: 500px;">
+                        <div class="card-header">
+                            <i class="fa-solid fa-list-ul"></i>
+                            <h3 id="feedTitle">Available Community Meals</h3>
+                        </div>
+                        <div id="listingsLoader" class="empty-state">
+                            <i class="fa-solid fa-circle-notch fa-spin"></i>
+                            <p>Fetching latest listings...</p>
+                        </div>
+                        <div id="listingsFeed" class="listings-container">
+                            <!-- Cards will be injected here -->
+                        </div>
+                        
+                        <div class="card-header" style="margin-top: 40px; border-top: 1px solid rgba(226, 232, 240, 0.5); padding-top: 20px;">
+                            <i class="fa-solid fa-cookie-bite"></i>
+                            <h3 style="color: var(--primary-color);">INIPUGAL— Sweet Corner</h3>
+                        </div>
+                        <div id="sweetsFeed" class="listings-container">
+                            <!-- Sweets Cards will be injected here -->
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" style="display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.92); z-index: 2000; align-items: center; justify-content: center; backdrop-filter: blur(10px); padding: 20px 10px;">
+        <div class="glass-card animate-on-scroll fade-up" style="width: 100%; max-width: 520px; padding: 2.5rem; position: relative; background: #0a0a0a !important; border: 1.5px solid rgba(255, 255, 255, 0.12) !important; border-radius: 28px !important; box-shadow: 0 35px 90px rgba(0, 0, 0, 0.98) !important; color: #ffffff !important;">
+            <button id="closeSettingsModal" onclick="document.getElementById('settingsModal').style.display='none'" style="position: absolute; top: 20px; right: 20px; width: 38px; height: 38px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); border-radius: 50%; font-size: 1.1rem; cursor: pointer; color: #ffffff; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease;"><i class="fa-solid fa-xmark"></i></button>
+            <div class="card-header" style="margin-bottom: 24px; border-bottom: 1.5px solid rgba(255, 255, 255, 0.1); padding-bottom: 16px; display: flex; align-items: center; gap: 14px;">
+                <div style="width: 46px; height: 46px; background: #171717; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);">
+                    <i class="fa-solid fa-user-gear" style="color: #ffffff; font-size: 1.25rem;"></i>
+                </div>
+                <div>
+                    <h2 style="margin: 0; font-size: 1.45rem; font-weight: 700; color: #ffffff; letter-spacing: -0.01em;">Profile Settings</h2>
+                    <p style="margin: 0; font-size: 0.85rem; color: rgba(255, 255, 255, 0.6); font-weight: 500;">Manage your organization's identity and details</p>
+                </div>
+            </div>
+            <form id="settingsForm">
+                <div class="form-group" style="text-align: center; margin-bottom: 22px;">
+                    <div style="position: relative; display: inline-block; margin-bottom: 8px;">
+                        <img id="avatarPreview" src="assets/default-avatar.jpg" alt="Avatar" style="width: 105px; height: 105px; border-radius: 22px; object-fit: cover; border: 2.5px solid rgba(255, 255, 255, 0.2); display: block; box-shadow: 0 8px 24px rgba(0,0,0,0.6);">
+                        <label for="avatarInput" style="position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); background: #262626; border: 1px solid rgba(255, 255, 255, 0.25); color: #ffffff; font-size: 0.65rem; font-weight: 700; padding: 4px 12px; border-radius: 20px; cursor: pointer; white-space: nowrap; letter-spacing: 0.5px; box-shadow: 0 4px 10px rgba(0,0,0,0.5);">CHANGE</label>
+                        <input type="file" id="avatarInput" accept="image/*" style="display: none;">
+                    </div>
+                </div>
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label for="bioInput" style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: rgba(255,255,255,0.8); margin-bottom: 6px; display: block;">Short Bio</label>
+                    <textarea id="bioInput" class="form-control" placeholder="e.g. 5-Star Hotel in Downtown" rows="3" style="resize: vertical; background: #141414 !important; border: 1px solid rgba(255, 255, 255, 0.12) !important; color: #ffffff !important; border-radius: 12px; padding: 10px 14px; width: 100%; box-sizing: border-box;"></textarea>
+                </div>
+                <div class="form-group" style="margin-bottom: 24px;">
+                    <label for="locationInput" style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: rgba(255,255,255,0.8); margin-bottom: 6px; display: block;">Default Location</label>
+                    <input type="text" id="locationInput" class="form-control" placeholder="e.g. 123 Main St, City" style="background: #141414 !important; border: 1px solid rgba(255, 255, 255, 0.12) !important; color: #ffffff !important; border-radius: 12px; padding: 10px 14px; width: 100%; box-sizing: border-box;">
+                </div>
+                <div style="text-align: center;">
+                    <button type="submit" id="saveSettingsBtn" style="width: 100%; min-height: 48px; background: #171717; border: 1px solid rgba(255, 255, 255, 0.25); color: #ffffff; font-weight: 600; font-size: 1rem; border-radius: 100px; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 8px 24px rgba(0,0,0,0.6);">
+                        <i class="fa-solid fa-floppy-disk"></i>&nbsp; Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="dashboard.js"></script>
+
+    <script>
+    window.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('userName').textContent = 'The Grand Luxury Palace Hotel';
+        const badge = document.getElementById('userTypeBadge');
+        if (badge) {
+            badge.textContent = 'Verified Food Seller (FSSAI #13326001000001)';
+            badge.style.background = 'rgba(16, 185, 129, 0.2)';
+            badge.style.color = '#10b981';
+            badge.style.border = '1px solid #10b981';
+        }
+        
+        const vendorBox = document.getElementById('vendorActionBox');
+        if (vendorBox) vendorBox.style.display = 'block';
+        
+        document.getElementById('foodDesc').value = '50 Trays Fresh Chicken & Veg Dum Biryani';
+        document.getElementById('foodQty').value = '25 kg (Approx 50 Servings)';
+        document.getElementById('pickupTime').value = 'Today by 9:30 PM (Freshly Cooked at 7:00 PM)';
+        
+        const feed = document.getElementById('listingsFeed');
+        if (feed) {
+            feed.innerHTML = `
+                <div class="listing-card" style="background: rgba(20, 27, 45, 0.9); border: 2px solid #10b981; border-radius: 16px; padding: 24px; box-shadow: 0 10px 30px rgba(16,185,129,0.2);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <span style="background: rgba(16,185,129,0.2); color: #10b981; border: 1px solid #10b981; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700;">● READY FOR PICKUP</span>
+                        <span style="color: #94a3b8; font-size: 0.85rem;">FSSAI #13326001000001</span>
+                    </div>
+                    <h3 style="color: #fff; font-size: 1.4rem; margin-bottom: 6px;">50 Trays Fresh Chicken & Veg Dum Biryani</h3>
+                    <p style="color: #38bdf8; font-weight: 600; font-size: 0.95rem; margin-bottom: 8px;">Donor: The Grand Luxury Palace Hotel • Besant Nagar</p>
+                    <p style="color: #e2e8f0; font-size: 0.9rem; margin-bottom: 14px;">Quantity: 25 kg • 50 Portions | Safe Expiry Window: 03h 45m</p>
+                    <div style="display: flex; gap: 12px;">
+                        <button class="btn btn-primary" style="background: #10b981; border: none; padding: 8px 18px; border-radius: 8px; font-weight: 700; color: #05150f;"><i class="fa-solid fa-paper-plane"></i> Broadcasted to 12 Verified NGOs</button>
+                    </div>
+                </div>
+            `;
+        }
+    });
+    </script>
+    </body>
+
+</html>

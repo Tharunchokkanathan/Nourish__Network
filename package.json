@@ -8,10 +8,24 @@
     "reset-db": "node reset-db.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
+  "keywords": [
+    "food-waste",
+    "surplus-food",
+    "ngo",
+    "fssai",
+    "darpan",
+    "nodejs",
+    "express",
+    "socketio",
+    "sustainability"
+  ],
+  "author": "Tharun C & Vakati Pavan Kumar",
+  "license": "MIT",
+  "description": "Real-time digital surplus food allocation and regulatory verification ecosystem connecting commercial food donors with verified NGOs.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Tharunchokkanathan/Nourish__Network.git"
+  },
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",

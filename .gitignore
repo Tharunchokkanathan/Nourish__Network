@@ -9,3 +9,7 @@ __pycache__/
 *.pyc
 scratch/
 *.db
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*

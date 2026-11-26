@@ -1,0 +1,215 @@
+import os
+import sys
+import math
+import subprocess
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+import imageio_ffmpeg
+
+FFMPEG_EXE = imageio_ffmpeg.get_ffmpeg_exe()
+OUTPUT_MP4 = "Nourish_Network_Three_Portals_Demo.mp4"
+VOICEOVER_MP3 = "three_portals_voiceover.mp3"
+USER_LOGO_PATH = "assets/user_leaf_logo.png"
+
+WIDTH = 1920
+HEIGHT = 1080
+FPS = 30
+TOTAL_DURATION = 36.4
+TOTAL_FRAMES = int(TOTAL_DURATION * FPS)
+
+# Fonts
+def get_font(size, bold=False):
+    font_path = "C:/Windows/Fonts/segoeuib.ttf" if bold else "C:/Windows/Fonts/segoeui.ttf"
+    if not os.path.exists(font_path):
+        font_path = "C:/Windows/Fonts/arialbd.ttf" if bold else "C:/Windows/Fonts/arial.ttf"
+    return ImageFont.truetype(font_path, size)
+
+FONT_HERO = get_font(60, bold=True)
+FONT_TITLE = get_font(38, bold=True)
+FONT_BODY = get_font(22, bold=False)
+FONT_BADGE = get_font(18, bold=True)
+FONT_SUBTITLE = get_font(23, bold=True)
+
+# Load real screenshots
+SHOT_PATHS = [
+    "assets/portal_shot_1_home.png",    # 0: 0.0s - 5.1s
+    "assets/portal_shot_2_seller.png",  # 1: 5.1s - 12.7s
+    "assets/portal_shot_3_buyer.png",   # 2: 12.7s - 21.8s
+    "assets/portal_shot_4_admin.png",   # 3: 21.8s - 32.6s
+]
+
+shots = []
+for p in SHOT_PATHS:
+    if os.path.exists(p):
+        shots.append(Image.open(p).convert("RGB"))
+    else:
+        print(f"Warning: {p} missing, creating fallback")
+        shots.append(Image.new("RGB", (WIDTH, HEIGHT), (10, 15, 25)))
+
+user_logo = None
+if os.path.exists(USER_LOGO_PATH):
+    try:
+        user_logo = Image.open(USER_LOGO_PATH).convert("RGBA")
+    except Exception as e:
+        print("User logo load error:", e)
+
+# Exact Scene intervals matched to neural sentence boundaries:
+# (start_time, end_time, shot_index, normal_caption_text)
+SCENES = [
+    (0.0, 5.1, 0, "Nourish Network connects surplus food to communities through three dedicated portals."),
+    (5.1, 12.7, 1, "First, the Seller Portal allows commercial kitchens to list fresh surplus meals with auto-expiry timers."),
+    (12.7, 21.8, 2, "Second, the Buyer Portal empowers verified NGOs to browse and claim meals with a 4-digit PIN & QR code."),
+    (21.8, 32.6, 3, "Third, the Admin Portal monitors live handovers, verifies credentials, & generates Section 135 CSR reports."),
+    (32.6, 36.4, -1, "Nourish Network: Turning surplus into sustenance.") # Leaf Logo Outro
+]
+
+def render_logo_outro(t_rel, dur):
+    im = Image.new("RGB", (WIDTH, HEIGHT), (7, 11, 20))
+    draw = ImageDraw.Draw(im)
+    
+    cx, cy = WIDTH // 2, HEIGHT // 2 - 40
+    
+    # Ambient glowing emerald halos
+    for r in range(260, 60, -25):
+        alpha = int((1.0 - (r / 260.0)) * 75)
+        draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(16, 185, 129, alpha))
+    
+    # Rounded App Icon Badge with User's Leaf Logo
+    badge_size = 150
+    bx1, by1 = cx - badge_size // 2, cy - badge_size // 2 - 60
+    bx2, by2 = bx1 + badge_size, by1 + badge_size
+    draw.rounded_rectangle([bx1, by1, bx2, by2], radius=34, fill=(5, 21, 15), outline=(16, 185, 129), width=3)
+    
+    if user_logo:
+        scaled = user_logo.resize((92, 100), Image.Resampling.LANCZOS)
+        im.paste(scaled, (cx - 46, by1 + 25), scaled if scaled.mode == 'RGBA' else None)
+    
+    # Brand Typography
+    title = "NOURISH NETWORK"
+    t_box = FONT_HERO.getbbox(title)
+    draw.text(((WIDTH - (t_box[2] - t_box[0])) // 2, by2 + 40), title, font=FONT_HERO, fill=(255, 255, 255))
+    
+    slogan = "TURNING SURPLUS INTO SUSTENANCE"
+    s_box = FONT_TITLE.getbbox(slogan)
+    draw.text(((WIDTH - (s_box[2] - s_box[0])) // 2, by2 + 120), slogan, font=FONT_TITLE, fill=(16, 185, 129))
+    
+    desc = "Three Connected Portals  •  Commercial Donors  •  Verified NGOs  •  Central Admin"
+    d_box = FONT_BODY.getbbox(desc)
+    draw.text(((WIDTH - (d_box[2] - d_box[0])) // 2, by2 + 185), desc, font=FONT_BODY, fill=(148, 163, 184))
+    
+    # Tech Stack Pill
+    tech = "Node.js  •  Express  •  PostgreSQL  •  Socket.IO  •  FSSAI Validated  •  Section 135 CSR Ready"
+    draw.rounded_rectangle([WIDTH//2 - 460, by2 + 230, WIDTH//2 + 460, by2 + 280], radius=25, fill=(18, 28, 48), outline=(6, 182, 212), width=2)
+    t_bbox = FONT_BADGE.getbbox(tech)
+    draw.text(((WIDTH - (t_bbox[2] - t_bbox[0])) // 2, by2 + 242), tech, font=FONT_BADGE, fill=(6, 182, 212))
+    
+    return im
+
+def render_frame(frame_idx):
+    t = frame_idx / FPS
+    
+    # Find current scene
+    curr_scene = SCENES[-1]
+    scene_idx = 4
+    for idx, (st, et, shot_i, cap) in enumerate(SCENES):
+        if st <= t < et:
+            curr_scene = (st, et, shot_i, cap)
+            scene_idx = idx
+            break
+            
+    st, et, shot_i, cap = curr_scene
+    scene_dur = et - st
+    t_rel = t - st
+    progress_scene = t_rel / scene_dur if scene_dur > 0 else 0
+    
+    # Final Outro Scene with Leaf Logo
+    if shot_i == -1:
+        im = render_logo_outro(t_rel, scene_dur)
+    else:
+        base_shot = shots[shot_i]
+        
+        # Smooth Ken Burns (slow zoom from 1.0 to 1.04)
+        zoom = 1.0 + 0.035 * progress_scene
+        zw = int(WIDTH * zoom)
+        zh = int(HEIGHT * zoom)
+        
+        zoomed = base_shot.resize((zw, zh), Image.Resampling.LANCZOS)
+        x_off = (zw - WIDTH) // 2
+        y_off = (zh - HEIGHT) // 2
+        im = zoomed.crop((x_off, y_off, x_off + WIDTH, y_off + HEIGHT))
+        
+        # Smooth Cross-dissolve into next scene during the last 0.35s
+        time_left = et - t
+        fade_time = 0.35
+        if time_left < fade_time and scene_idx < len(SCENES) - 1:
+            next_shot_idx = SCENES[scene_idx + 1][2]
+            if next_shot_idx != -1:
+                next_shot = shots[next_shot_idx]
+                alpha = 1.0 - (time_left / fade_time)
+                im = Image.blend(im, next_shot, alpha)
+            else:
+                next_shot = render_logo_outro(0, 3.8)
+                alpha = 1.0 - (time_left / fade_time)
+                im = Image.blend(im, next_shot, alpha)
+
+    draw = ImageDraw.Draw(im)
+    
+    # NOTE: "LIVE PROTOTYPE SCREENSHOT" pill has been COMPLETELY REMOVED per user request!
+    
+    # NORMAL CLEAN CAPTION (Positioned safely at y = 870, well ABOVE bottom dock at y = 990)
+    # Allows the floating bottom dock navbar to be 100% visible and unblocked!
+    c_bbox = FONT_SUBTITLE.getbbox(cap)
+    cw = c_bbox[2] - c_bbox[0] + 48
+    ch = 46
+    cx1 = (WIDTH - cw) // 2
+    cy1 = 870  # Safe zone: leaves 80px gap above the floating dock!
+    
+    # Clean subtle frosted glass backing
+    draw.rounded_rectangle([cx1, cy1, cx1 + cw, cy1 + ch], radius=23, fill=(10, 16, 28), outline=(60, 75, 105), width=1)
+    # Text with soft shadow
+    draw.text((cx1 + 25, cy1 + 10), cap, font=FONT_SUBTITLE, fill=(0, 0, 0)) # subtle shadow
+    draw.text((cx1 + 24, cy1 + 9), cap, font=FONT_SUBTITLE, fill=(255, 255, 255))
+    
+    # Progress Bar at the very bottom edge (thin 4px bar)
+    prog_w = int((t / TOTAL_DURATION) * WIDTH)
+    draw.rectangle([0, HEIGHT - 4, prog_w, HEIGHT], fill=(16, 185, 129))
+    
+    return im
+
+def build_three_portals_video():
+    print("🎬 Rendering Three Portals Demo Video with FFmpeg...")
+    cmd = [
+        FFMPEG_EXE,
+        "-y",
+        "-f", "rawvideo",
+        "-vcodec", "rawvideo",
+        "-s", f"{WIDTH}x{HEIGHT}",
+        "-pix_fmt", "rgb24",
+        "-r", str(FPS),
+        "-i", "-",
+        "-i", VOICEOVER_MP3,
+        "-c:v", "libx264",
+        "-preset", "fast",
+        "-crf", "18",
+        "-pix_fmt", "yuv420p",
+        "-c:a", "aac",
+        "-b:a", "192k",
+        "-shortest",
+        OUTPUT_MP4
+    ]
+    
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    
+    print(f"Rendering {TOTAL_FRAMES} frames ({TOTAL_DURATION}s @ {FPS}fps)...")
+    for frame_idx in range(TOTAL_FRAMES):
+        frame = render_frame(frame_idx)
+        proc.stdin.write(frame.tobytes())
+        if frame_idx % 150 == 0 or frame_idx == TOTAL_FRAMES - 1:
+            pct = (frame_idx + 1) / TOTAL_FRAMES * 100
+            print(f"  Frame {frame_idx + 1}/{TOTAL_FRAMES} ({pct:.1f}%)")
+    
+    proc.stdin.close()
+    proc.wait()
+    print(f"🎉 SUCCESS! Three Portals Demo Video saved to: {OUTPUT_MP4}")
+
+if __name__ == "__main__":
+    build_three_portals_video()

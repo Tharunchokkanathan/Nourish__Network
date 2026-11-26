@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nourish Network — Official Prototype Video Presentation</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #070B14;
+            --bg-card: rgba(18, 26, 47, 0.75);
+            --border: rgba(255, 255, 255, 0.1);
+            --emerald: #10B981;
+            --emerald-glow: rgba(16, 185, 129, 0.35);
+            --cyan: #06B6D4;
+            --amber: #F59E0B;
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px 20px 48px;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(6, 182, 212, 0.08) 0%, transparent 40%);
+        }
+
+        header {
+            width: 100%;
+            max-width: 1100px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-badge {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: #05150f;
+            border: 1.5px solid var(--emerald);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px var(--emerald-glow);
+            overflow: hidden;
+        }
+
+        .brand-badge img {
+            width: 26px;
+            height: 28px;
+            object-fit: contain;
+        }
+
+        .brand-title {
+            font-size: 1.35rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .brand-subtitle {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .tag-pill {
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: var(--emerald);
+            font-size: 0.82rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tag-pill::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--emerald);
+            box-shadow: 0 0 8px var(--emerald);
+        }
+
+        .video-container {
+            width: 100%;
+            max-width: 1100px;
+            background: #000;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.8), 0 0 40px rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            position: relative;
+        }
+
+        video {
+            width: 100%;
+            height: auto;
+            display: block;
+            background: #0B0F19;
+        }
+
+        .controls-card {
+            width: 100%;
+            max-width: 1100px;
+            margin-top: 24px;
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px 24px;
+        }
+
+        .controls-heading {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .scene-nav {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .scene-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 10px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+            font-size: 0.8rem;
+        }
+
+        .scene-btn strong {
+            display: block;
+            color: var(--text-main);
+            font-size: 0.85rem;
+            margin-bottom: 2px;
+        }
+
+        .scene-btn:hover {
+            background: rgba(16, 185, 129, 0.1);
+            border-color: rgba(16, 185, 129, 0.4);
+            color: var(--emerald);
+            transform: translateY(-2px);
+        }
+
+        .scene-btn.active {
+            background: rgba(16, 185, 129, 0.18);
+            border-color: var(--emerald);
+            color: var(--emerald);
+        }
+
+        .actions-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+        }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, var(--emerald), #059669);
+            color: #04101A;
+            font-weight: 700;
+            font-size: 0.9rem;
+            padding: 10px 20px;
+            border-radius: 10px;
+            text-decoration: none;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px var(--emerald-glow);
+        }
+
+        .info-pills {
+            display: flex;
+            gap: 12px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+            flex-wrap: wrap;
+        }
+
+        .info-pill {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .feature-grid {
+            width: 100%;
+            max-width: 1100px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .feature-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px;
+        }
+
+        .feature-box h4 {
+            color: var(--emerald);
+            font-size: 0.95rem;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .feature-box p {
+            color: var(--text-muted);
+            font-size: 0.82rem;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <div class="brand-badge">
+                <img src="assets/user_leaf_logo.png" alt="Leaf Logo">
+            </div>
+            <div>
+                <div class="brand-title">Nourish Network</div>
+                <div class="brand-subtitle">Official Chronological Prototype Demo • 38.8s Full HD</div>
+            </div>
+        </div>
+        <div class="tag-pill">Strict Flow • Three Portals • Leaf Logo Outro</div>
+    </header>
+
+    <div class="video-container">
+        <video id="player" controls playsinline preload="metadata">
+            <source src="Nourish_Network_Official_Prototype_Demo.mp4" type="video/mp4">
+            Your browser does not support the video tag.
+        </video>
+    </div>
+
+    <div class="controls-card">
+        <div class="controls-heading">
+            <span>Chronological User Flow Chapters</span>
+            <span style="color: var(--emerald);">Duration: 38.8s</span>
+        </div>
+
+        <div class="scene-nav">
+            <button class="scene-btn" onclick="seek(0.0)">
+                <strong>00:00 — Landing Page</strong>
+                Connecting Surplus Food
+            </button>
+            <button class="scene-btn" onclick="seek(3.6)">
+                <strong>00:03 — Auth & FSSAI</strong>
+                Sign In & Role Verification
+            </button>
+            <button class="scene-btn" onclick="seek(7.9)">
+                <strong>00:07 — Seller Portal</strong>
+                Kitchen Dashboard & Batches
+            </button>
+            <button class="scene-btn" onclick="seek(11.5)">
+                <strong>00:11 — List Surplus</strong>
+                Presets, Portions & Timers
+            </button>
+            <button class="scene-btn" onclick="seek(15.4)">
+                <strong>00:15 — Buyer Portal</strong>
+                Verified NGO Marketplace
+            </button>
+            <button class="scene-btn" onclick="seek(19.2)">
+                <strong>00:19 — Claim & Cart</strong>
+                Cart Drawer & Location
+            </button>
+            <button class="scene-btn" onclick="seek(22.8)">
+                <strong>00:22 — Order Confirmation</strong>
+                Instant Vendor Notification
+            </button>
+            <button class="scene-btn" onclick="seek(24.8)">
+                <strong>00:24 — Pickup Pass</strong>
+                PIN 2313 & QR Code
+            </button>
+            <button class="scene-btn" onclick="seek(26.8)">
+                <strong>00:26 — Handover Verify</strong>
+                Zero-Dispute PIN Entry
+            </button>
+            <button class="scene-btn" onclick="seek(30.6)">
+                <strong>00:30 — Admin Portal</strong>
+                Command Center & Section 135
+            </button>
+            <button class="scene-btn" onclick="seek(35.4)">
+                <strong>00:35 — Brand Outro</strong>
+                Nourish Network Leaf Logo
+            </button>
+        </div>
+
+        <div class="actions-row">
+            <div class="info-pills">
+                <div class="info-pill">1920 × 1080 (1080p)</div>
+                <div class="info-pill">30.0 FPS</div>
+                <div class="info-pill">H.264 / AAC</div>
+                <div class="info-pill">~7 MB</div>
+            </div>
+            <a href="Nourish_Network_Official_Prototype_Demo.mp4" download="Nourish_Network_Official_Prototype_Demo.mp4" class="btn-primary">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                Download MP4 Video
+            </a>
+        </div>
+    </div>
+
+    <div class="feature-grid">
+        <div class="feature-box">
+            <h4>1. Seller Portal (Kitchens)</h4>
+            <p>Hotels and caterers view active batches, list meals in seconds with shelf-life timers, and verify handovers on-site.</p>
+        </div>
+        <div class="feature-box">
+            <h4>2. Buyer Portal (NGOs)</h4>
+            <p>NITI Aayog DARPAN verified shelters claim surplus food in their cart, generating cryptographically secure PIN & QR passes.</p>
+        </div>
+        <div class="feature-box">
+            <h4>3. Admin Command Center</h4>
+            <p>Monitors food safety compliance, zero-dispute physical handovers, and generates auditable Section 135 CSR & ESG tax reports.</p>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('player');
+        const buttons = document.querySelectorAll('.scene-btn');
+
+        function seek(seconds) {
+            video.currentTime = seconds;
+            video.play();
+        }
+
+        const timestamps = [0.0, 3.6, 7.9, 11.5, 15.4, 19.2, 22.8, 24.8, 26.8, 30.6, 35.4];
+
+        video.addEventListener('timeupdate', () => {
+            const cur = video.currentTime;
+            let activeIdx = 0;
+            for (let i = timestamps.length - 1; i >= 0; i--) {
+                if (cur >= timestamps[i]) {
+                    activeIdx = i;
+                    break;
+                }
+            }
+            buttons.forEach((btn, idx) => {
+                if (idx === activeIdx) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

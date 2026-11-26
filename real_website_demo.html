@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nourish Network — Real Website Prototype Walkthrough</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #070B14;
+            --bg-card: rgba(18, 26, 47, 0.75);
+            --border: rgba(255, 255, 255, 0.1);
+            --emerald: #10B981;
+            --emerald-glow: rgba(16, 185, 129, 0.35);
+            --cyan: #06B6D4;
+            --amber: #F59E0B;
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px 20px 48px;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(6, 182, 212, 0.08) 0%, transparent 40%);
+        }
+
+        header {
+            width: 100%;
+            max-width: 1100px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-badge {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: #05150f;
+            border: 1.5px solid var(--emerald);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px var(--emerald-glow);
+            overflow: hidden;
+        }
+
+        .brand-badge img {
+            width: 26px;
+            height: 28px;
+            object-fit: contain;
+        }
+
+        .brand-title {
+            font-size: 1.3rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .brand-subtitle {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .tag-pill {
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: var(--emerald);
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tag-pill::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--emerald);
+            box-shadow: 0 0 8px var(--emerald);
+        }
+
+        .video-container {
+            width: 100%;
+            max-width: 1100px;
+            background: #000;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.8), 0 0 40px rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            position: relative;
+        }
+
+        video {
+            width: 100%;
+            height: auto;
+            display: block;
+            background: #0B0F19;
+        }
+
+        .controls-card {
+            width: 100%;
+            max-width: 1100px;
+            margin-top: 24px;
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px 24px;
+        }
+
+        .controls-heading {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .scene-nav {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .scene-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 10px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+            font-size: 0.8rem;
+        }
+
+        .scene-btn strong {
+            display: block;
+            color: var(--text-main);
+            font-size: 0.85rem;
+            margin-bottom: 2px;
+        }
+
+        .scene-btn:hover {
+            background: rgba(16, 185, 129, 0.1);
+            border-color: rgba(16, 185, 129, 0.4);
+            color: var(--emerald);
+            transform: translateY(-2px);
+        }
+
+        .scene-btn.active {
+            background: rgba(16, 185, 129, 0.18);
+            border-color: var(--emerald);
+            color: var(--emerald);
+        }
+
+        .actions-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+        }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, var(--emerald), #059669);
+            color: #04101A;
+            font-weight: 700;
+            font-size: 0.9rem;
+            padding: 10px 20px;
+            border-radius: 10px;
+            text-decoration: none;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px var(--emerald-glow);
+        }
+
+        .info-pills {
+            display: flex;
+            gap: 12px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .info-pill {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <div class="brand-badge">
+                <img src="assets/user_leaf_logo.png" alt="Leaf Logo">
+            </div>
+            <div>
+                <div class="brand-title">Nourish Network</div>
+                <div class="brand-subtitle">Real Website Live Walkthrough (38.4s)</div>
+            </div>
+        </div>
+        <div class="tag-pill">Real UI Screenshots • Voiceover Synced</div>
+    </header>
+
+    <div class="video-container">
+        <video id="nnVideo" controls autoplay playsinline preload="auto">
+            <source src="Nourish_Network_Real_Website_Demo.mp4" type="video/mp4">
+            Your browser does not support HTML5 video.
+        </video>
+    </div>
+
+    <div class="controls-card">
+        <div class="controls-heading">
+            <span>Website Feature Chapters (Click to Jump)</span>
+            <span>Duration: 00:38</span>
+        </div>
+        
+        <div class="scene-nav">
+            <button class="scene-btn" onclick="jumpTo(0.0)">
+                <strong>01. Home Page</strong>
+                00:00 – Landing Page
+            </button>
+            <button class="scene-btn" onclick="jumpTo(3.2)">
+                <strong>02. Seller Auth</strong>
+                00:03 – FSSAI Validation
+            </button>
+            <button class="scene-btn" onclick="jumpTo(7.8)">
+                <strong>03. NGO Auth</strong>
+                00:07 – NITI DARPAN ID
+            </button>
+            <button class="scene-btn" onclick="jumpTo(12.5)">
+                <strong>04. Food Listing</strong>
+                00:12 – Seller Surplus Post
+            </button>
+            <button class="scene-btn" onclick="jumpTo(19.7)">
+                <strong>05. Claim & PIN</strong>
+                00:19 – 4-Digit Handshake
+            </button>
+            <button class="scene-btn" onclick="jumpTo(27.7)">
+                <strong>06. Admin CSR</strong>
+                00:27 – Section 135 Ledger
+            </button>
+            <button class="scene-btn" onclick="jumpTo(34.7)">
+                <strong>07. Brand Finale</strong>
+                00:34 – Leaf Logo Outro
+            </button>
+        </div>
+
+        <div class="actions-row">
+            <div class="info-pills">
+                <span class="info-pill">1920x1080 @ 30fps</span>
+                <span class="info-pill">H.264 / AAC</span>
+                <span class="info-pill">Real Website Screenshots</span>
+            </div>
+            <a href="Nourish_Network_Real_Website_Demo.mp4" download class="btn-primary">
+                ⬇️ Download Real Website MP4
+            </a>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('nnVideo');
+        const buttons = document.querySelectorAll('.scene-btn');
+
+        function jumpTo(time) {
+            video.currentTime = time;
+            video.play();
+        }
+
+        const sceneTimes = [0.0, 3.2, 7.8, 12.5, 19.7, 27.7, 34.7, 38.4];
+        video.addEventListener('timeupdate', () => {
+            const cur = video.currentTime;
+            for (let i = 0; i < sceneTimes.length - 1; i++) {
+                if (cur >= sceneTimes[i] && cur < sceneTimes[i+1]) {
+                    buttons.forEach((btn, idx) => {
+                        btn.classList.toggle('active', idx === i);
+                    });
+                    break;
+                }
+            }
+        });
+    </script>
+</body>
+</html>
