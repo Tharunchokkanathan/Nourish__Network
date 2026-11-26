@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/nourish_network_logo.png" alt="Nourish Network Logo" width="140" style="border-radius: 50%;" />
+  <img src="assets/nn_logo.svg" alt="Nourish Network Logo" width="120" />
 </p>
 
 <h1 align="center">Nourish Network</h1>
