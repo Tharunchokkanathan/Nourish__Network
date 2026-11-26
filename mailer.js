@@ -4,6 +4,7 @@ const { spawn } = require('child_process');
 require('dotenv').config();
 
 const GOOGLE_BRIDGE_URL = process.env.GMAIL_HTTP_BRIDGE || "https://script.google.com/macros/s/AKfycbwEgyW84T294uID8TpJckcys1gPWVfrJYVThie3BOXeO2XUw82xoIih0jGqJh4UeQ7M/exec";
+const EMAIL_LOGO_URL = "https://raw.githubusercontent.com/Tharunchokkanathan/Nourish__Network/main/assets/nourish_network_logo.png";
 
 // High-performance pre-warmed pooled transporter using standard Cloud-compatible Port 587 (STARTTLS)
 const transporter = nodemailer.createTransport({
@@ -404,7 +405,7 @@ async function sendVerificationEmail({ toEmail, name, token, accountType, hostUr
     <body>
         <div class="email-container">
             <div class="header">
-                <h1>&#127807; Nourish Network</h1>
+                <h1><img src="${EMAIL_LOGO_URL}" alt="Nourish Network" width="38" height="38" style="display:inline-block; vertical-align:middle; margin-right:10px; border:0;" /><span style="vertical-align:middle;">Nourish Network</span></h1>
             </div>
             <div class="content">
                 <h2 class="welcome-title">Welcome, ${name}!</h2>
@@ -466,7 +467,7 @@ async function sendPasswordResetEmail({ toEmail, name, token, hostUrl }) {
     <body>
         <div class="email-container">
             <div class="header">
-                <h1>&#127807; Nourish Network</h1>
+                <h1><img src="${EMAIL_LOGO_URL}" alt="Nourish Network" width="38" height="38" style="display:inline-block; vertical-align:middle; margin-right:10px; border:0;" /><span style="vertical-align:middle;">Nourish Network</span></h1>
             </div>
             <div class="content">
                 <h2 class="welcome-title">Password Reset Request</h2>
@@ -615,7 +616,7 @@ async function sendLoginNotificationEmail({ toEmail, name, accountType, loginTim
     <body>
         <div class="email-container">
             <div class="header">
-                <h1>&#127807; Nourish Network</h1>
+                <h1><img src="${EMAIL_LOGO_URL}" alt="Nourish Network" width="38" height="38" style="display:inline-block; vertical-align:middle; margin-right:10px; border:0;" /><span style="vertical-align:middle;">Nourish Network</span></h1>
             </div>
             <div class="content">
                 <h2 class="welcome-title">You've Logged In Successfully</h2>
@@ -779,7 +780,7 @@ async function sendPasswordChangedEmail({ toEmail, name, changedTime }) {
     <body>
         <div class="email-container">
             <div class="header">
-                <h1>&#127807; Nourish Network</h1>
+                <h1><img src="${EMAIL_LOGO_URL}" alt="Nourish Network" width="38" height="38" style="display:inline-block; vertical-align:middle; margin-right:10px; border:0;" /><span style="vertical-align:middle;">Nourish Network</span></h1>
             </div>
             <div class="content">
                 <h2 class="welcome-title">Password Changed Successfully &#128274;</h2>
@@ -945,7 +946,7 @@ async function sendFoodPublishedBroadcastEmail({ buyers, sellerName, foodItem, h
         <body>
             <div class="email-container">
                 <div class="header">
-                    <h1>&#127807; Nourish Network</h1>
+                    <h1><img src="${EMAIL_LOGO_URL}" alt="Nourish Network" width="38" height="38" style="display:inline-block; vertical-align:middle; margin-right:10px; border:0;" /><span style="vertical-align:middle;">Nourish Network</span></h1>
                 </div>
                 <div class="content">
                     <h2 class="welcome-title">Fresh Surplus Food Available! &#127858;</h2>
@@ -1112,7 +1113,7 @@ async function sendSellerOrderNotificationEmail({ sellerEmail, sellerName, buyer
     <body>
         <div class="email-container">
             <div class="header">
-                <h1>&#127807; Nourish Network</h1>
+                <h1><img src="${EMAIL_LOGO_URL}" alt="Nourish Network" width="38" height="38" style="display:inline-block; vertical-align:middle; margin-right:10px; border:0;" /><span style="vertical-align:middle;">Nourish Network</span></h1>
             </div>
             <div class="content">
                 <h2 class="welcome-title">New Food Order Received! &#127881;</h2>
@@ -1327,7 +1328,7 @@ async function sendLoginApprovalEmail({
     <body>
         <div class="email-container">
             <div class="header">
-                <div class="header-icon">&#128274;</div>
+                <div class="header-icon"><img src="${EMAIL_LOGO_URL}" alt="Nourish Network" width="44" height="44" style="display:inline-block; vertical-align:middle; border:0;" /></div>
                 <h1>Sign-In Approval Request</h1>
             </div>
             <div class="content">
